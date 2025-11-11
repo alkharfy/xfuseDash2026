@@ -1,0 +1,59 @@
+import type { NavItemGroup } from '@/lib/types';
+import {
+  LayoutDashboard,
+  Users,
+  Briefcase,
+  UserCheck,
+  FileText,
+  Palette,
+  PenSquare,
+  Megaphone,
+  BookUser,
+  ShieldCheck,
+  Building,
+  Bell,
+  MessageSquare,
+  Settings,
+  Presentation,
+  Banknote,
+  GraduationCap
+} from 'lucide-react';
+
+export const navItems: NavItemGroup[] = [
+  {
+    items: [
+      { title: 'الرئيسية', href: '/dashboard', icon: LayoutDashboard },
+      { title: 'العملاء', href: '/clients', icon: Briefcase },
+    ],
+  },
+  {
+    title: 'الإدارة',
+    items: [
+      { title: 'المستخدمون', href: '/users', icon: Users },
+      { title: 'الحضور', href: '/attendance', icon: UserCheck },
+      { title: 'المالية', href: '/transactions', icon: Banknote },
+      { title: 'الحسابات', href: '/accounts', icon: Building },
+      { title: 'الكورسات', href: '/courses', icon: GraduationCap },
+    ],
+  },
+  {
+    title: 'التسويق',
+    items: [
+      { title: 'الميديا باير', href: '/media-buyer', icon: Megaphone },
+      { title: 'التقارير', href: '/reports', icon: Presentation },
+    ],
+  },
+  {
+    title: 'التواصل',
+    items: [
+        { title: 'الإشعارات', href: '/notifications', icon: Bell },
+        { title: 'واتساب', href: '/whatsapp', icon: MessageSquare },
+        { title: 'المحادثات', href: '/chat', icon: MessageSquare },
+    ]
+  },
+  {
+    items: [
+      { title: 'الإعدادات', href: '/settings', icon: Settings },
+    ],
+  },
+];
