@@ -30,6 +30,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Plus, Loader2, Sparkles } from 'lucide-react';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Label } from '@/components/ui/label';
 
 const clientSchema = z.object({
   name: z.string().min(2, 'الاسم يجب أن يكون حرفين على الأقل'),
