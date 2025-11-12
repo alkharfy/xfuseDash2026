@@ -35,26 +35,27 @@ import { User } from '@/lib/types';
 import { Loader2, Upload } from 'lucide-react';
 import { createServerClient } from '@/lib/supabase/server';
 
-const formSchema = z.object({
-  email: z.string().email('البريد الإلكتروني غير صحيح'),
-  full_name: z.string().min(2, 'الاسم يجب أن يكون حرفين على الأقل'),
-  phone: z.string().optional(),
-  role: z.enum([
-    'admin',
-    'moderator',
-    'pr',
-    'market_researcher',
-    'creative',
-    'content',
-    'designer',
-    'media_buyer',
-    'team_leader',
-  ]),
-  password: z
-    .string()
-    .min(8, 'كلمة المرور يجب أن تكون 8 أحرف على الأقل')
-    .optional(),
-});
+// Create dynamic schema based on editing mode
+const createFormSchema = (isEditing: boolean) =>
+  z.object({
+    email: z.string().email('البريد الإلكتروني غير صحيح'),
+    full_name: z.string().min(2, 'الاسم يجب أن يكون حرفين على الأقل'),
+    phone: z.string().optional().or(z.literal('')),
+    role: z.enum([
+      'admin',
+      'moderator',
+      'pr',
+      'market_researcher',
+      'creative',
+      'content',
+      'designer',
+      'media_buyer',
+      'team_leader',
+    ]),
+    password: isEditing
+      ? z.string().optional().or(z.literal(''))
+      : z.string().min(8, 'كلمة المرور يجب أن تكون 8 أحرف على الأقل'),
+  });
 
 interface UserDialogProps {
   open: boolean;
@@ -74,8 +75,8 @@ export function UserDialog({
   );
   const isEditing = !!user;
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<ReturnType<typeof createFormSchema>>>({
+    resolver: zodResolver(createFormSchema(isEditing)),
     defaultValues: {
       email: user?.email || '',
       full_name: user?.name || '',
@@ -135,6 +136,10 @@ export function UserDialog({
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
+      console.log('onSubmit called with values:', values);
+      console.log('isEditing:', isEditing, 'user:', user);
+      console.log('avatarUrl:', avatarUrl);
+
       if (isEditing && user) {
         // Update existing user
         const updateData: any = {
@@ -144,9 +149,12 @@ export function UserDialog({
           photo_url: avatarUrl,
         };
 
-        await update(user.id, updateData);
+        console.log('Updating user with data:', updateData);
+        const result = await update(user.id, updateData);
+        console.log('Update result:', result);
       } else {
         // Create new user - call server action
+        console.log('Creating new user...');
         const response = await fetch('/api/users/create', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -171,7 +179,9 @@ export function UserDialog({
         onSuccess?.();
       }
     } catch (error: any) {
-      console.error('Error:', error);
+      console.error('Error in onSubmit:', error);
+      console.error('Error message:', error.message);
+      console.error('Error stack:', error.stack);
     }
   }
 
@@ -192,7 +202,15 @@ export function UserDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form
+            onSubmit={form.handleSubmit(
+              onSubmit,
+              (errors) => {
+                console.error('Form validation errors:', errors);
+              }
+            )}
+            className="space-y-4"
+          >
             {/* Avatar Upload */}
             <div className="flex items-center gap-4">
               <Avatar className="h-20 w-20">

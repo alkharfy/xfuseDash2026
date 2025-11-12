@@ -9,13 +9,15 @@ interface UseFileUploadOptions {
   path?: string;
   onSuccess?: (url: string, path: string) => void | Promise<void>;
   onError?: (error: Error) => void;
-  maxSize?: number; // in bytes, default 5MB
+  maxSize?: number; // in bytes, default 100MB
   allowedTypes?: string[]; // e.g., ['image/png', 'image/jpeg', 'application/pdf']
   showToast?: boolean;
+  multiple?: boolean; // Support multiple file uploads
 }
 
 interface UseFileUploadResult {
   upload: (file: File) => Promise<{ url: string; path: string } | null>;
+  uploadMultiple: (files: File[]) => Promise<Array<{ url: string; path: string } | null>>;
   remove: (filePath: string) => Promise<void>;
   getPublicUrl: (filePath: string) => string;
   isUploading: boolean;
@@ -27,18 +29,23 @@ interface UseFileUploadResult {
  * Custom hook for uploading files to Supabase Storage
  *
  * @example
- * const { upload, remove, isUploading, progress } = useFileUpload({
- *   bucket: 'avatars',
- *   path: 'users',
- *   maxSize: 5 * 1024 * 1024, // 5MB
- *   allowedTypes: ['image/png', 'image/jpeg'],
- *   onSuccess: (url) => console.log('File uploaded:', url)
+ * const { upload, uploadMultiple, remove, isUploading, progress } = useFileUpload({
+ *   bucket: 'client-documents',
+ *   path: 'market-research',
+ *   maxSize: 100 * 1024 * 1024, // 100MB
+ *   allowedTypes: ['image/png', 'image/jpeg', 'application/pdf', 'application/msword'],
+ *   onSuccess: (url) => console.log('File uploaded:', url),
+ *   multiple: true
  * });
  *
+ * // Upload single file
  * const result = await upload(file);
  * if (result) {
  *   console.log('URL:', result.url);
  * }
+ *
+ * // Upload multiple files
+ * const results = await uploadMultiple([file1, file2, file3]);
  */
 export function useFileUpload(
   options: UseFileUploadOptions
@@ -50,7 +57,7 @@ export function useFileUpload(
   const [error, setError] = useState<Error | null>(null);
 
   const showToast = options.showToast !== false; // Default to true
-  const maxSize = options.maxSize || 5 * 1024 * 1024; // Default 5MB
+  const maxSize = options.maxSize || 100 * 1024 * 1024; // Default 100MB
 
   const validateFile = (file: File): boolean => {
     // Check file size
@@ -214,8 +221,22 @@ export function useFileUpload(
     return publicUrl;
   };
 
+  const uploadMultiple = async (
+    files: File[]
+  ): Promise<Array<{ url: string; path: string } | null>> => {
+    const results: Array<{ url: string; path: string } | null> = [];
+
+    for (const file of files) {
+      const result = await upload(file);
+      results.push(result);
+    }
+
+    return results;
+  };
+
   return {
     upload,
+    uploadMultiple,
     remove,
     getPublicUrl,
     isUploading,

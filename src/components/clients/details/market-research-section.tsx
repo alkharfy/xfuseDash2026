@@ -39,7 +39,7 @@ interface MarketResearchSectionProps {
 
 export function MarketResearchSection({ client, currentUser, onUpdate }: MarketResearchSectionProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [notes, setNotes] = useState('');
 
   const canEdit =
@@ -47,17 +47,30 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
     currentUser.role === 'moderator' ||
     currentUser.role === 'market_researcher';
 
-  const { upload, isUploading, progress } = useFileUpload({
+  const { uploadMultiple, isUploading, progress } = useFileUpload({
     bucket: 'client-documents',
     path: `market-research/${client.id}`,
+    maxSize: 100 * 1024 * 1024, // 100MB
+    allowedTypes: [
+      'image/png',
+      'image/jpeg',
+      'image/jpg',
+      'image/webp',
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ],
+    multiple: true,
   });
 
   const { update, isLoading } = useSupabaseMutation({
     table: 'clients',
-    successMessage: 'تم رفع الملف بنجاح',
+    successMessage: 'تم رفع الملفات بنجاح',
     onSuccess: () => {
       setIsDialogOpen(false);
-      setSelectedFile(null);
+      setSelectedFiles([]);
       setNotes('');
       onUpdate?.();
     },
@@ -66,32 +79,39 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
   const files: MarketResearchFile[] = client.market_research_files || [];
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
+    const fileList = e.target.files;
+    if (fileList) {
+      setSelectedFiles(Array.from(fileList));
     }
   };
 
   const handleUpload = async () => {
-    if (!selectedFile) return;
+    if (selectedFiles.length === 0) return;
 
     try {
-      // Upload file to Supabase Storage
-      const fileUrl = await upload(selectedFile);
+      // Upload all files to Supabase Storage
+      const results = await uploadMultiple(selectedFiles);
 
-      if (fileUrl) {
-        // Add file info to client's market_research_files array
-        const newFile: MarketResearchFile = {
-          id: crypto.randomUUID(),
-          file_name: selectedFile.name,
-          file_url: fileUrl,
-          file_size: selectedFile.size,
-          uploaded_by: currentUser.id,
-          uploaded_at: new Date().toISOString(),
-          notes,
-        };
+      const newFiles: MarketResearchFile[] = [];
 
-        const updatedFiles = [...files, newFile];
+      // Process successful uploads
+      results.forEach((result, index) => {
+        if (result) {
+          const newFile: MarketResearchFile = {
+            id: crypto.randomUUID(),
+            file_name: selectedFiles[index].name,
+            file_url: result.url,
+            file_size: selectedFiles[index].size,
+            uploaded_by: currentUser.id,
+            uploaded_at: new Date().toISOString(),
+            notes,
+          };
+          newFiles.push(newFile);
+        }
+      });
+
+      if (newFiles.length > 0) {
+        const updatedFiles = [...files, ...newFiles];
 
         // Update client record
         await update(
@@ -100,7 +120,7 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
         );
       }
     } catch (error) {
-      console.error('Error uploading file:', error);
+      console.error('Error uploading files:', error);
     }
   };
 
@@ -133,7 +153,7 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
                 <DialogHeader>
                   <DialogTitle>رفع ملف بحث سوق</DialogTitle>
                   <DialogDescription>
-                    اختر ملف PDF أو Word أو Excel للرفع
+                    اختر ملف PDF أو Word أو Excel للرفع. يمكنك رفع أكثر من ملف (حد أقصى 100 ميجا لكل ملف)
                   </DialogDescription>
                 </DialogHeader>
 
@@ -143,13 +163,21 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
                     <Input
                       id="file"
                       type="file"
-                      accept=".pdf,.doc,.docx,.xls,.xlsx"
+                      accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
                       onChange={handleFileSelect}
+                      multiple
                     />
-                    {selectedFile && (
-                      <p className="text-sm text-muted-foreground">
-                        {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
-                      </p>
+                    {selectedFiles.length > 0 && (
+                      <div className="space-y-1">
+                        {selectedFiles.map((file, index) => (
+                          <p key={index} className="text-sm text-muted-foreground">
+                            {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                          </p>
+                        ))}
+                        <p className="text-xs text-primary font-medium">
+                          إجمالي: {selectedFiles.length} ملف
+                        </p>
+                      </div>
                     )}
                   </div>
 
@@ -181,10 +209,12 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
 
                   <Button
                     onClick={handleUpload}
-                    disabled={!selectedFile || isUploading || isLoading}
+                    disabled={selectedFiles.length === 0 || isUploading || isLoading}
                     className="w-full"
                   >
-                    {isUploading ? 'جاري الرفع...' : 'رفع الملف'}
+                    {isUploading
+                      ? `جاري رفع ${selectedFiles.length} ملف...`
+                      : `رفع ${selectedFiles.length > 0 ? selectedFiles.length : ''} ${selectedFiles.length === 1 ? 'ملف' : 'ملفات'}`}
                   </Button>
                 </div>
               </DialogContent>

@@ -209,52 +209,45 @@ All tables with `updated_at` field auto-update on row changes.
 
 ## 🪣 Storage Buckets Setup
 
-After running migrations, create these storage buckets in Supabase:
+⚠️ **مهم**: Storage buckets تُنشأ تلقائياً عند تطبيق migrations!
 
-### 1. Go to Storage > Create Bucket
+### الطريقة التلقائية (موصى بها) ✅
 
-Create these 4 buckets:
+قم بتطبيق الـ migrations وسيتم إنشاء 4 buckets تلقائياً:
 
-| Bucket Name | Public? | Description |
-|-------------|---------|-------------|
-| `avatars` | ✅ Yes | User profile photos |
-| `client-files` | ❌ No | Client attachments, research files |
-| `design-assets` | ❌ No | Creative team designs |
-| `company-assets` | ✅ Yes | Company logo, backgrounds |
-
-### 2. Set Bucket Policies
-
-**For `avatars` (Public):**
-```sql
--- Allow authenticated users to upload
-CREATE POLICY "avatars_upload_authenticated"
-ON storage.objects FOR INSERT
-TO authenticated
-WITH CHECK (bucket_id = 'avatars');
-
--- Allow public read
-CREATE POLICY "avatars_read_public"
-ON storage.objects FOR SELECT
-TO public
-USING (bucket_id = 'avatars');
+```bash
+# Migration 005: إنشاء Storage Buckets
+# Migration 009: إصلاح سياسات avatars
+# Migration 010: زيادة الحد إلى 100MB
+npx supabase db push
 ```
 
-**For `client-files` (Private):**
-```sql
--- Allow authenticated users to upload
-CREATE POLICY "client_files_upload_authenticated"
-ON storage.objects FOR INSERT
-TO authenticated
-WITH CHECK (bucket_id = 'client-files');
+أو استخدم الإعداد اليدوي من ملف [MANUAL_SETUP.sql](./MANUAL_SETUP.sql)
 
--- Allow authenticated users to read
-CREATE POLICY "client_files_read_authenticated"
-ON storage.objects FOR SELECT
-TO authenticated
-USING (bucket_id = 'client-files');
+### Buckets المُنشأة تلقائياً:
+
+| Bucket Name | Public? | حد الحجم | الملفات المسموحة |
+|-------------|---------|----------|-------------------|
+| `avatars` | ✅ Yes | 5 MB | صور فقط (PNG, JPEG, WebP) |
+| `client-documents` | ✅ Yes | **100 MB** | PDF, Word, Excel, PowerPoint, صور |
+| `creative-assets` | ✅ Yes | **100 MB** | صور, فيديو, PDF, ZIP, RAR |
+| `chat-attachments` | ✅ Yes | **100 MB** | صور, PDF, Word, Excel, Text |
+
+### التحقق من التثبيت:
+
+```sql
+-- تحقق من وجود buckets
+SELECT id, name, file_size_limit / 1024 / 1024 as size_mb, public
+FROM storage.buckets
+WHERE id IN ('avatars', 'client-documents', 'creative-assets', 'chat-attachments');
+
+-- تحقق من policies
+SELECT policyname, cmd FROM pg_policies
+WHERE tablename = 'objects' AND schemaname = 'storage'
+ORDER BY policyname;
 ```
 
-Repeat similar patterns for other buckets.
+📖 **دليل مفصل**: راجع [docs/storage-setup-guide.md](../docs/storage-setup-guide.md) للمزيد من التفاصيل
 
 ---
 
@@ -357,6 +350,13 @@ After setting up the database:
 | 001 | `001_initial_schema.sql` | Initial schema (13 tables) | 2025-11-11 |
 | 002 | `002_rls_policies.sql` | RLS policies for all tables | 2025-11-11 |
 | 003 | `003_seed_data.sql` | Seed data (templates, settings) | 2025-11-11 |
+| 004 | `004_notification_triggers.sql` | Auto-notification triggers | 2025-11-11 |
+| 005 | `005_storage_buckets.sql` | Create storage buckets | 2025-11-11 |
+| 006 | `006_attendance_table.sql` | Attendance system | 2025-11-12 |
+| 007 | `007_chat_system.sql` | Chat system | 2025-11-12 |
+| 008 | `008_fix_users_insert_policy.sql` | Fix user creation policy | 2025-11-12 |
+| 009 | `009_fix_avatars_upload_policy_v2.sql` | Fix avatar upload | 2025-11-12 |
+| 010 | `010_update_storage_buckets_limits.sql` | **🆕 100MB limit + multiple files** | 2025-11-12 |
 
 ---
 

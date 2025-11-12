@@ -108,14 +108,14 @@ export function CreativeSection({ client, currentUser, onUpdate }: CreativeSecti
     if (!selectedFile || !title) return;
 
     try {
-      const fileUrl = await upload(selectedFile);
+      const result = await upload(selectedFile);
 
-      if (fileUrl) {
+      if (result) {
         const newAsset: CreativeAsset = {
           id: crypto.randomUUID(),
           title,
           description,
-          file_url: fileUrl,
+          file_url: result.url,
           file_name: selectedFile.name,
           file_type: fileType,
           created_at: new Date().toISOString(),

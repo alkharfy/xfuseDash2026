@@ -41,9 +41,9 @@ export function MessageInput({ onSendMessage, disabled }: MessageInputProps) {
 
       // Upload file if selected
       if (selectedFile) {
-        const uploadedUrl = await upload(selectedFile);
-        if (uploadedUrl) {
-          fileUrl = uploadedUrl;
+        const result = await upload(selectedFile);
+        if (result) {
+          fileUrl = result.url;
           fileName = selectedFile.name;
           messageType = selectedFile.type.startsWith('image/') ? 'image' : 'file';
         }
