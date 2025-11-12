@@ -226,7 +226,6 @@ export function AddClientDialog() {
               إضافة بالذكاء الاصطناعي
             </TabsTrigger>
           </TabsList>
-
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4">
               <TabsContent value="manual" className="m-0 space-y-4">
@@ -373,7 +372,6 @@ export function AddClientDialog() {
               </DialogFooter>
             </form>
           </Form>
-        </TabsList>
         </Tabs>
       </DialogContent>
     </Dialog>
