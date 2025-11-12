@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useRouter } from 'next/navigation';
 
 export const columns: ColumnDef<Client>[] = [
   {
@@ -54,6 +55,7 @@ export const columns: ColumnDef<Client>[] = [
     id: 'actions',
     cell: ({ row }) => {
       const client = row.original;
+      const router = useRouter();
 
       return (
         <DropdownMenu>
@@ -71,8 +73,9 @@ export const columns: ColumnDef<Client>[] = [
               نسخ ID العميل
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>عرض تفاصيل العميل</DropdownMenuItem>
-            <DropdownMenuItem>تعديل العميل</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push(`/clients/${client.id}`)}>
+              عرض تفاصيل العميل
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       );

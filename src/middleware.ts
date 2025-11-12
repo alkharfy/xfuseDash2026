@@ -44,15 +44,25 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  if (!session && pathname.startsWith('/dashboard')) {
+  // Protected routes - require authentication
+  const protectedRoutes = ['/dashboard', '/clients', '/users', '/attendance', '/media-buyer',
+                          '/accounts', '/courses', '/chat', '/whatsapp', '/notifications',
+                          '/reports', '/transactions', '/settings', '/profile'];
+
+  const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
+
+  // Redirect to login if not authenticated and accessing protected route
+  if (!session && isProtectedRoute) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
+  // Redirect to dashboard if authenticated and trying to access login or home
   if (session && (pathname === '/login' || pathname === '/')) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
-  
-  if (pathname === '/') {
+
+  // Redirect home to login if not authenticated
+  if (!session && pathname === '/') {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 

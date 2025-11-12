@@ -11,6 +11,7 @@ import {
   SidebarMenuButton,
   SidebarGroup,
   SidebarGroupLabel,
+  SidebarRail,
 } from '@/components/ui/sidebar';
 import { navItems } from '@/lib/constants';
 import type { User } from '@supabase/supabase-js';
@@ -32,7 +33,7 @@ export function AppSidebar({ user }: { user: User | null }) {
   };
 
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon" side="right">
       <SidebarHeader>
         <div className="flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" className="h-8 w-8 text-primary">
@@ -89,6 +90,7 @@ export function AppSidebar({ user }: { user: User | null }) {
             </form>
         </div>
       </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   );
 }

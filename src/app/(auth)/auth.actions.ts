@@ -1,7 +1,7 @@
 'use server';
 
 import { createServerClient } from '@/lib/supabase/server';
-import { headers } from 'next/headers';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
@@ -11,7 +11,6 @@ const loginSchema = z.object({
 });
 
 export async function login(formData: z.infer<typeof loginSchema>) {
-  const origin = headers().get('origin');
   const supabase = await createServerClient();
 
   const { error } = await supabase.auth.signInWithPassword({
@@ -20,10 +19,15 @@ export async function login(formData: z.infer<typeof loginSchema>) {
   });
 
   if (error) {
-    return error.message;
+    return { success: false, error: error.message };
   }
-  
-  return redirect('/dashboard');
+
+  // Revalidate cache to ensure fresh session data
+  revalidatePath('/', 'layout');
+  revalidatePath('/dashboard', 'layout');
+
+  // Redirect to dashboard
+  redirect('/dashboard');
 }
 
 export async function logout() {

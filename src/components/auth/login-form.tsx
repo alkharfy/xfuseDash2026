@@ -37,17 +37,25 @@ export function LoginForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    const error = await login(values);
+    try {
+      await login(values);
+      // If login succeeds, the server action will redirect to /dashboard
+    } catch (error: any) {
+      // Next.js redirect() throws a NEXT_REDIRECT error which is expected
+      // We should not show an error toast for this case
+      if (error?.message === 'NEXT_REDIRECT') {
+        // Redirect is happening, do nothing
+        return;
+      }
 
-    if (error) {
+      // Handle actual errors from the server action
       toast({
         title: 'فشل تسجيل الدخول',
-        description: error,
+        description: error?.message || 'حدث خطأ أثناء تسجيل الدخول',
         variant: 'destructive',
       });
+      setIsLoading(false);
     }
-    // Redirect is handled by middleware
-    setIsLoading(false);
   }
 
   return (

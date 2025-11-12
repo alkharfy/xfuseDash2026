@@ -1,0 +1,225 @@
+'use client';
+
+import { useState } from 'react';
+import { createBrowserClient } from '@/lib/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+interface UseFileUploadOptions {
+  bucket: string;
+  path?: string;
+  onSuccess?: (url: string, path: string) => void | Promise<void>;
+  onError?: (error: Error) => void;
+  maxSize?: number; // in bytes, default 5MB
+  allowedTypes?: string[]; // e.g., ['image/png', 'image/jpeg', 'application/pdf']
+  showToast?: boolean;
+}
+
+interface UseFileUploadResult {
+  upload: (file: File) => Promise<{ url: string; path: string } | null>;
+  remove: (filePath: string) => Promise<void>;
+  getPublicUrl: (filePath: string) => string;
+  isUploading: boolean;
+  progress: number;
+  error: Error | null;
+}
+
+/**
+ * Custom hook for uploading files to Supabase Storage
+ *
+ * @example
+ * const { upload, remove, isUploading, progress } = useFileUpload({
+ *   bucket: 'avatars',
+ *   path: 'users',
+ *   maxSize: 5 * 1024 * 1024, // 5MB
+ *   allowedTypes: ['image/png', 'image/jpeg'],
+ *   onSuccess: (url) => console.log('File uploaded:', url)
+ * });
+ *
+ * const result = await upload(file);
+ * if (result) {
+ *   console.log('URL:', result.url);
+ * }
+ */
+export function useFileUpload(
+  options: UseFileUploadOptions
+): UseFileUploadResult {
+  const supabase = createBrowserClient();
+  const { toast } = useToast();
+  const [isUploading, setIsUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<Error | null>(null);
+
+  const showToast = options.showToast !== false; // Default to true
+  const maxSize = options.maxSize || 5 * 1024 * 1024; // Default 5MB
+
+  const validateFile = (file: File): boolean => {
+    // Check file size
+    if (file.size > maxSize) {
+      const error = new Error(
+        `حجم الملف كبير جداً. الحد الأقصى هو ${(maxSize / 1024 / 1024).toFixed(0)} ميغابايت`
+      );
+      setError(error);
+      if (showToast) {
+        toast({
+          title: 'خطأ',
+          description: error.message,
+          variant: 'destructive',
+        });
+      }
+      if (options.onError) {
+        options.onError(error);
+      }
+      return false;
+    }
+
+    // Check file type
+    if (options.allowedTypes && !options.allowedTypes.includes(file.type)) {
+      const error = new Error(
+        `نوع الملف غير مدعوم. الأنواع المسموحة: ${options.allowedTypes.join(', ')}`
+      );
+      setError(error);
+      if (showToast) {
+        toast({
+          title: 'خطأ',
+          description: error.message,
+          variant: 'destructive',
+        });
+      }
+      if (options.onError) {
+        options.onError(error);
+      }
+      return false;
+    }
+
+    return true;
+  };
+
+  const upload = async (
+    file: File
+  ): Promise<{ url: string; path: string } | null> => {
+    if (!validateFile(file)) {
+      return null;
+    }
+
+    try {
+      setIsUploading(true);
+      setError(null);
+      setProgress(0);
+
+      // Generate unique file name
+      const timestamp = Date.now();
+      const randomStr = Math.random().toString(36).substring(2, 15);
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${timestamp}_${randomStr}.${fileExt}`;
+      const filePath = options.path
+        ? `${options.path}/${fileName}`
+        : fileName;
+
+      // Simulate progress (Supabase doesn't provide upload progress natively)
+      const progressInterval = setInterval(() => {
+        setProgress((prev) => {
+          if (prev >= 90) return prev;
+          return prev + 10;
+        });
+      }, 100);
+
+      const { data, error: uploadError } = await supabase.storage
+        .from(options.bucket)
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false,
+        });
+
+      clearInterval(progressInterval);
+      setProgress(100);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from(options.bucket).getPublicUrl(filePath);
+
+      if (showToast) {
+        toast({
+          title: 'نجح',
+          description: 'تم رفع الملف بنجاح',
+        });
+      }
+
+      if (options.onSuccess) {
+        await options.onSuccess(publicUrl, filePath);
+      }
+
+      return { url: publicUrl, path: filePath };
+    } catch (err) {
+      const error = err as Error;
+      setError(error);
+
+      if (showToast) {
+        toast({
+          title: 'خطأ',
+          description: error.message || 'فشل رفع الملف',
+          variant: 'destructive',
+        });
+      }
+
+      if (options.onError) {
+        options.onError(error);
+      }
+
+      return null;
+    } finally {
+      setIsUploading(false);
+      setTimeout(() => setProgress(0), 1000);
+    }
+  };
+
+  const remove = async (filePath: string) => {
+    try {
+      setError(null);
+
+      const { error: deleteError } = await supabase.storage
+        .from(options.bucket)
+        .remove([filePath]);
+
+      if (deleteError) throw deleteError;
+
+      if (showToast) {
+        toast({
+          title: 'نجح',
+          description: 'تم حذف الملف بنجاح',
+        });
+      }
+    } catch (err) {
+      const error = err as Error;
+      setError(error);
+
+      if (showToast) {
+        toast({
+          title: 'خطأ',
+          description: error.message || 'فشل حذف الملف',
+          variant: 'destructive',
+        });
+      }
+
+      throw error;
+    }
+  };
+
+  const getPublicUrl = (filePath: string): string => {
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from(options.bucket).getPublicUrl(filePath);
+    return publicUrl;
+  };
+
+  return {
+    upload,
+    remove,
+    getPublicUrl,
+    isUploading,
+    progress,
+    error,
+  };
+}

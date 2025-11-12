@@ -4,7 +4,7 @@ import { createServerClient } from '@/lib/supabase/server';
 import type { Client } from '@/lib/types';
 
 export async function getClients(): Promise<Client[]> {
-  const supabase = createServerClient();
+  const supabase = await createServerClient();
   const { data, error } = await supabase.from('clients').select('*');
 
   if (error) {

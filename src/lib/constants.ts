@@ -16,7 +16,8 @@ import {
   Settings,
   Presentation,
   Banknote,
-  GraduationCap
+  GraduationCap,
+  User
 } from 'lucide-react';
 
 export const navItems: NavItemGroup[] = [
@@ -47,12 +48,12 @@ export const navItems: NavItemGroup[] = [
     title: 'التواصل',
     items: [
         { title: 'الإشعارات', href: '/notifications', icon: Bell },
-        { title: 'واتساب', href: '/whatsapp', icon: MessageSquare },
         { title: 'المحادثات', href: '/chat', icon: MessageSquare },
     ]
   },
   {
     items: [
+      { title: 'الملف الشخصي', href: '/profile', icon: User },
       { title: 'الإعدادات', href: '/settings', icon: Settings },
     ],
   },

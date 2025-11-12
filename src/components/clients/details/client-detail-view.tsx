@@ -1,0 +1,290 @@
+'use client';
+
+import { useState } from 'react';
+import { Client, User } from '@/lib/types';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Phone,
+  Mail,
+  Building2,
+  Copy,
+  ExternalLink,
+  ArrowRight,
+} from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { PRSection } from './pr-section';
+import { MarketResearchSection } from './market-research-section';
+import { CreativeSection } from './creative-section';
+import { ContentSection } from './content-section';
+import { AgreementSection } from './agreement-section';
+import { ReviewsSection } from './reviews-section';
+import { ServicesTab } from './services-tab';
+import { NotesTab } from './notes-tab';
+import { PageHeader } from '@/components/layout/page-header';
+
+interface ClientDetailViewProps {
+  client: Client;
+  currentUser: User;
+}
+
+export function ClientDetailView({ client, currentUser }: ClientDetailViewProps) {
+  const { toast } = useToast();
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState('sections');
+
+  const copyToClipboard = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: 'تم النسخ',
+      description: `تم نسخ ${label} بنجاح`,
+    });
+  };
+
+
+  const getStatusBadge = (status?: string) => {
+    if (!status) return null;
+
+    const variants: Record<string, { label: string; className: string }> = {
+      pending: { label: 'معلق', className: 'bg-gray-100 text-gray-700' },
+      in_progress: { label: 'قيد التنفيذ', className: 'bg-blue-100 text-blue-700' },
+      under_review: { label: 'قيد المراجعة', className: 'bg-amber-100 text-amber-700' },
+      completed: { label: 'مكتمل', className: 'bg-emerald-100 text-emerald-700' },
+      active: { label: 'نشط', className: 'bg-sky-100 text-sky-700' },
+      bad_client: { label: 'عميل سيء', className: 'bg-red-100 text-red-700' },
+      approved: { label: 'معتمد', className: 'bg-green-100 text-green-700' },
+      converted: { label: 'محول', className: 'bg-purple-100 text-purple-700' },
+    };
+
+    const variant = variants[status];
+    return variant ? (
+      <Badge className={variant.className} variant="outline">
+        {variant.label}
+      </Badge>
+    ) : null;
+  };
+
+  return (
+    <>
+      <PageHeader
+        title={client.name}
+        description={client.business_name || client.phone}
+      >
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push('/clients')}
+        >
+          <ArrowRight className="mr-2 h-4 w-4" />
+          العودة
+        </Button>
+      </PageHeader>
+      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+        {/* Header */}
+        <div className="flex items-start justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center gap-3">
+              {getStatusBadge(client.status)}
+              {getStatusBadge(client.transfer_status)}
+            </div>
+            <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+              {client.phone && (
+                <div className="flex items-center gap-1">
+                  <Phone className="h-4 w-4" />
+                  <span>{client.phone}</span>
+                </div>
+              )}
+              {client.basic_info?.email && (
+                <div className="flex items-center gap-1">
+                  <Mail className="h-4 w-4" />
+                  <span>{client.basic_info.email}</span>
+                </div>
+              )}
+              {client.business_name && (
+                <div className="flex items-center gap-1">
+                  <Building2 className="h-4 w-4" />
+                  <span>{client.business_name}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+        {/* Quick Actions */}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => copyToClipboard(client.id, 'معرف العميل')}
+          >
+            <Copy className="ml-2 h-4 w-4" />
+            نسخ ID
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => copyToClipboard(client.phone, 'رقم الهاتف')}
+          >
+            <Copy className="ml-2 h-4 w-4" />
+            نسخ الهاتف
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              copyToClipboard(
+                `${window.location.origin}/clients/${client.id}`,
+                'رابط العميل'
+              )
+            }
+          >
+            <ExternalLink className="ml-2 h-4 w-4" />
+            نسخ الرابط
+          </Button>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <TabsList className="grid w-full grid-cols-3 lg:w-[500px]">
+          <TabsTrigger value="sections">الأقسام</TabsTrigger>
+          <TabsTrigger value="services">الخدمات</TabsTrigger>
+          <TabsTrigger value="notes">الملاحظات</TabsTrigger>
+        </TabsList>
+
+        {/* Sections Tab */}
+        <TabsContent value="sections" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Main Content */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* PR Section */}
+              {(currentUser.role === 'admin' ||
+                currentUser.role === 'moderator' ||
+                currentUser.role === 'pr' ||
+                currentUser.role === 'team_leader') && (
+                <PRSection client={client} currentUser={currentUser} />
+              )}
+
+              {/* Market Research Section */}
+              {(currentUser.role === 'admin' ||
+                currentUser.role === 'moderator' ||
+                currentUser.role === 'market_researcher' ||
+                client.service_requests?.marketResearch) && (
+                <MarketResearchSection client={client} currentUser={currentUser} />
+              )}
+
+              {/* Creative Section */}
+              {(currentUser.role === 'admin' ||
+                currentUser.role === 'moderator' ||
+                currentUser.role === 'creative' ||
+                currentUser.role === 'designer' ||
+                client.service_requests?.creative) && (
+                <CreativeSection client={client} currentUser={currentUser} />
+              )}
+
+              {/* Content Section */}
+              {(currentUser.role === 'admin' ||
+                currentUser.role === 'moderator' ||
+                currentUser.role === 'content' ||
+                client.service_requests?.content) && (
+                <ContentSection client={client} currentUser={currentUser} />
+              )}
+
+              {/* Agreement Section */}
+              {(currentUser.role === 'admin' ||
+                currentUser.role === 'moderator' ||
+                currentUser.role === 'pr' ||
+                currentUser.role === 'team_leader') && (
+                <AgreementSection client={client} currentUser={currentUser} />
+              )}
+
+              {/* Reviews Section */}
+              <ReviewsSection client={client} currentUser={currentUser} />
+            </div>
+
+            {/* Sidebar */}
+            <div className="space-y-4">
+              {/* Quick Overview */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">نظرة سريعة</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                  <div>
+                    <p className="text-muted-foreground">تاريخ التسجيل</p>
+                    <p className="font-medium">
+                      {new Date(client.registered_at).toLocaleDateString('ar-EG')}
+                    </p>
+                  </div>
+                  {client.business_field && (
+                    <div>
+                      <p className="text-muted-foreground">مجال العمل</p>
+                      <p className="font-medium">{client.business_field}</p>
+                    </div>
+                  )}
+                  {client.pr_status && (
+                    <div>
+                      <p className="text-muted-foreground">حالة PR</p>
+                      <p className="font-medium">
+                        {client.pr_status === 'pending' && 'معلق'}
+                        {client.pr_status === 'in_progress' && 'قيد التنفيذ'}
+                        {client.pr_status === 'under_review' && 'قيد المراجعة'}
+                        {client.pr_status === 'completed' && 'مكتمل'}
+                      </p>
+                    </div>
+                  )}
+                  {client.research_status && (
+                    <div>
+                      <p className="text-muted-foreground">حالة البحث</p>
+                      <p className="font-medium">
+                        {client.research_status === 'pending' && 'معلق'}
+                        {client.research_status === 'in_progress' && 'قيد التنفيذ'}
+                        {client.research_status === 'completed' && 'مكتمل'}
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Basic Info */}
+              {client.basic_info && Object.keys(client.basic_info).length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">معلومات أساسية</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3 text-sm">
+                    {client.basic_info.address && (
+                      <div>
+                        <p className="text-muted-foreground">العنوان</p>
+                        <p className="font-medium">{client.basic_info.address}</p>
+                      </div>
+                    )}
+                    {client.basic_info.notes && (
+                      <div>
+                        <p className="text-muted-foreground">ملاحظات</p>
+                        <p className="font-medium">{client.basic_info.notes}</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Services Tab */}
+        <TabsContent value="services">
+          <ServicesTab client={client} currentUser={currentUser} />
+        </TabsContent>
+
+        {/* Notes Tab */}
+        <TabsContent value="notes">
+          <NotesTab client={client} currentUser={currentUser} />
+        </TabsContent>
+      </Tabs>
+    </div>
+    </>
+  );
+}
