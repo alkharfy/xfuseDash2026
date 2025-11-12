@@ -89,6 +89,13 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
     if (selectedFiles.length === 0) return;
 
     try {
+      // Debug: Log currentUser
+      console.log('🔍 currentUser:', currentUser);
+      console.log('🔍 currentUser.id:', currentUser?.id);
+      console.log('🔍 currentUser.uid:', currentUser?.uid);
+      console.log('🔍 typeof currentUser:', typeof currentUser);
+      console.log('🔍 typeof currentUser.id:', typeof currentUser?.id);
+
       // Upload all files to Supabase Storage
       const results = await uploadMultiple(selectedFiles);
 
@@ -97,12 +104,19 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
       // Process successful uploads
       results.forEach((result, index) => {
         if (result) {
+          // Get user ID safely
+          const userId = typeof currentUser === 'object' && currentUser !== null
+            ? (currentUser.uid || currentUser.id || '')
+            : String(currentUser || '');
+
+          console.log('🔍 Using userId:', userId, 'Type:', typeof userId);
+
           const newFile: MarketResearchFile = {
             id: crypto.randomUUID(),
             file_name: selectedFiles[index].name,
             file_url: result.url,
             file_size: selectedFiles[index].size,
-            uploaded_by: currentUser.id,
+            uploaded_by: userId || undefined,
             uploaded_at: new Date().toISOString(),
             notes,
           };

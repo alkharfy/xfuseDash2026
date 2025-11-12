@@ -10,8 +10,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Tajawal', 'sans-serif'],
-        headline: ['Tajawal', 'sans-serif'],
+        body: ['Cairo', 'Inter', 'system-ui', 'sans-serif'],
+        headline: ['Cairo', 'Inter', 'system-ui', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
