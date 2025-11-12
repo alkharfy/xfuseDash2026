@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -8,6 +9,8 @@ import {
   getFilteredRowModel,
   type ColumnDef,
   type ColumnFiltersState,
+  getSortedRowModel,
+  type SortingState,
 } from '@tanstack/react-table';
 
 import {
@@ -21,6 +24,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useState } from 'react';
+import { AddClientDialog } from '@/components/clients/add-client-dialog';
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -32,6 +36,8 @@ export function DataTable<TData, TValue>({
   data,
 }: DataTableProps<TData, TValue>) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  
   const table = useReactTable({
     data,
     columns,
@@ -39,22 +45,26 @@ export function DataTable<TData, TValue>({
     getPaginationRowModel: getPaginationRowModel(),
     onColumnFiltersChange: setColumnFilters,
     getFilteredRowModel: getFilteredRowModel(),
+    onSortingChange: setSorting,
+    getSortedRowModel: getSortedRowModel(),
     state: {
+      sorting,
       columnFilters,
     },
   });
 
   return (
     <div>
-       <div className="flex items-center py-4">
+      <div className="flex items-center justify-between py-4">
         <Input
-          placeholder="ابحث بالاسم..."
+          placeholder="ابحث بالاسم أو الهاتف..."
           value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
           onChange={(event) =>
             table.getColumn("name")?.setFilterValue(event.target.value)
           }
           className="max-w-sm"
         />
+        <AddClientDialog />
       </div>
       <div className="rounded-md border">
         <Table>

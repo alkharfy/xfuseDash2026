@@ -19,32 +19,36 @@ import { ar } from 'date-fns/locale';
 
 const roleLabels: Record<string, string> = {
   admin: 'مدير',
+  moderator: 'مشرف',
   pr: 'علاقات عامة',
-  market_research: 'بحث تسويقي',
+  market_researcher: 'باحث تسويقي',
   creative: 'كريتيف',
-  content_creator: 'صانع محتوى',
+  content: 'صانع محتوى',
+  designer: 'مصمم',
   media_buyer: 'ميديا باير',
-  accountant: 'محاسب',
+  team_leader: 'قائد فريق',
 };
 
 const roleColors: Record<string, 'default' | 'destructive' | 'outline' | 'secondary'> = {
   admin: 'destructive',
+  moderator: 'destructive',
   pr: 'default',
-  market_research: 'secondary',
+  market_researcher: 'secondary',
   creative: 'secondary',
-  content_creator: 'secondary',
+  content: 'secondary',
+  designer: 'secondary',
   media_buyer: 'default',
-  accountant: 'outline',
+  team_leader: 'outline',
 };
 
 export const columns: ColumnDef<User>[] = [
   {
-    accessorKey: 'full_name',
+    accessorKey: 'name',
     header: 'الاسم',
     cell: ({ row }) => {
       const user = row.original;
-      const initials = user.full_name
-        ? user.full_name
+      const initials = user.name
+        ? user.name
             .split(' ')
             .map((n) => n[0])
             .join('')
@@ -54,11 +58,11 @@ export const columns: ColumnDef<User>[] = [
       return (
         <div className="flex items-center gap-3">
           <Avatar>
-            <AvatarImage src={user.avatar_url || undefined} />
+            <AvatarImage src={user.photo_url || undefined} />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           <div>
-            <div className="font-medium">{user.full_name || 'بدون اسم'}</div>
+            <div className="font-medium">{user.name || 'بدون اسم'}</div>
             <div className="text-sm text-muted-foreground">{user.email}</div>
           </div>
         </div>
@@ -96,13 +100,13 @@ export const columns: ColumnDef<User>[] = [
     },
   },
   {
-    accessorKey: 'status',
+    accessorKey: 'active',
     header: 'الحالة',
     cell: ({ row }) => {
-      const status = row.getValue('status') as string;
+      const active = row.getValue('active') as boolean;
       return (
-        <Badge variant={status === 'active' ? 'default' : 'secondary'}>
-          {status === 'active' ? (
+        <Badge variant={active ? 'default' : 'secondary'}>
+          {active ? (
             <>
               <UserCheck className="ml-1 h-3 w-3" />
               نشط
@@ -153,10 +157,10 @@ export const columns: ColumnDef<User>[] = [
             <DropdownMenuItem
               onClick={() => meta?.onToggleStatus?.(user)}
               className={
-                user.status === 'active' ? 'text-orange-600' : 'text-green-600'
+                user.active ? 'text-orange-600' : 'text-green-600'
               }
             >
-              {user.status === 'active' ? (
+              {user.active ? (
                 <>
                   <UserX className="ml-2 h-4 w-4" />
                   تعطيل الحساب

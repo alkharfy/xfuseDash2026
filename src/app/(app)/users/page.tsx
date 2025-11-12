@@ -55,8 +55,8 @@ export default function UsersPage() {
   };
 
   const handleToggleStatus = async (user: User) => {
-    const newStatus = user.status === 'active' ? 'inactive' : 'active';
-    await update(user.id, { status: newStatus });
+    const newActive = !user.active;
+    await update(user.id, { active: newActive });
   };
 
   const handleDeleteClick = (user: User) => {
@@ -72,7 +72,7 @@ export default function UsersPage() {
     }
   };
 
-  const activeUsersCount = users?.filter((u) => u.status === 'active').length || 0;
+  const activeUsersCount = users?.filter((u) => u.active).length || 0;
   const adminCount = users?.filter((u) => u.role === 'admin').length || 0;
   const prCount = users?.filter((u) => u.role === 'pr').length || 0;
 
@@ -172,7 +172,7 @@ export default function UsersPage() {
             <AlertDialogTitle>هل أنت متأكد؟</AlertDialogTitle>
             <AlertDialogDescription>
               سيتم حذف المستخدم{' '}
-              <span className="font-semibold">{userToDelete?.full_name}</span>{' '}
+              <span className="font-semibold">{userToDelete?.name}</span>{' '}
               نهائياً. لا يمكن التراجع عن هذا الإجراء.
             </AlertDialogDescription>
           </AlertDialogHeader>

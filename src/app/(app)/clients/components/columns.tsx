@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
@@ -14,15 +15,37 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useRouter } from 'next/navigation';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { format } from 'date-fns';
+import { ar } from 'date-fns/locale';
 
 export const columns: ColumnDef<Client>[] = [
   {
     accessorKey: 'name',
     header: 'الاسم',
-  },
-  {
-    accessorKey: 'phone',
-    header: 'الهاتف',
+    cell: ({ row }) => {
+      const client = row.original;
+      const initials = client.name
+        ? client.name
+            .split(' ')
+            .map((n) => n[0])
+            .join('')
+            .toUpperCase()
+        : 'N/A';
+
+      return (
+        <div className="flex items-center gap-3">
+          <Avatar>
+            <AvatarImage src={undefined} />
+            <AvatarFallback>{initials}</AvatarFallback>
+          </Avatar>
+          <div>
+            <div className="font-medium">{client.name || 'بدون اسم'}</div>
+            <div className="text-sm text-muted-foreground">{client.basic_info?.email || client.phone}</div>
+          </div>
+        </div>
+      );
+    },
   },
   {
     accessorKey: 'business_name',
@@ -50,6 +73,18 @@ export const columns: ColumnDef<Client>[] = [
       if (status === 'bad_client') variant = 'destructive';
       return <Badge variant={variant}>{status}</Badge>;
     }
+  },
+    {
+    accessorKey: 'registered_at',
+    header: 'تاريخ التسجيل',
+    cell: ({ row }) => {
+      const date = new Date(row.original.registered_at);
+      return (
+        <span className="text-sm text-muted-foreground">
+          {format(date, 'dd MMMM yyyy', { locale: ar })}
+        </span>
+      );
+    },
   },
   {
     id: 'actions',
