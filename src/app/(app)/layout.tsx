@@ -18,7 +18,7 @@ export default async function AppLayout({
   return (
     <SidebarProvider>
       <AppSidebar user={user} />
-      <SidebarInset className="p-4 sm:p-6 lg:p-8">
+      <SidebarInset>
         {children}
       </SidebarInset>
     </SidebarProvider>

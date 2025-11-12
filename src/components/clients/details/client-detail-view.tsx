@@ -68,7 +68,7 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
   };
 
   return (
-    <>
+    <div className="flex flex-col h-full">
       <PageHeader
         title={client.name}
         description={client.business_name || client.phone}
@@ -82,9 +82,9 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
           العودة
         </Button>
       </PageHeader>
-      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+      <div className="flex-1 space-y-4 p-4 sm:p-6 lg:p-8">
         {/* Header */}
-        <div className="flex items-start justify-between">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               {getStatusBadge(client.status)}
@@ -113,7 +113,7 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
           </div>
 
         {/* Quick Actions */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
@@ -285,6 +285,6 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
         </TabsContent>
       </Tabs>
     </div>
-    </>
+    </div>
   );
 }

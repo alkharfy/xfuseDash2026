@@ -82,8 +82,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create user profile in users table
-    const { error: profileError } = await supabase.from('users').insert({
+    // Create user profile in users table using admin client
+    const { error: profileError } = await adminClient.from('users').insert({
       id: authData.user.id,
       email,
       full_name,

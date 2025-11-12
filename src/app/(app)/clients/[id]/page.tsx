@@ -57,7 +57,7 @@ export default async function ClientDetailPage({ params }: ClientDetailPageProps
   }
 
   return (
-    <div className="h-full">
+    <div className="flex flex-col h-full">
       <ClientDetailView client={client} currentUser={user} />
     </div>
   );

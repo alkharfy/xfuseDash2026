@@ -37,8 +37,8 @@ export function PageHeader({ title, description, children, showNotifications = t
   }, []);
 
   return (
-    <div className="flex h-auto min-h-16 items-center gap-4 border-b bg-background px-4 py-3 md:px-6">
-      <SidebarTrigger className="shrink-0" />
+    <div className="flex h-auto min-h-16 items-center gap-4 border-b bg-background/95 px-4 py-3 sticky top-0 z-30 backdrop-blur-sm md:px-6">
+      <SidebarTrigger className="shrink-0 lg:hidden" />
       <div className="flex flex-1 items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-lg font-semibold md:text-2xl truncate">{title}</h1>

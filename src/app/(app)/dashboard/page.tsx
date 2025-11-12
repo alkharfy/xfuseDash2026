@@ -194,160 +194,162 @@ export default async function DashboardPage() {
   }[user.role] || '';
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col h-full">
       <PageHeader
         title={`مرحباً، ${user.name}`}
         description={roleLabel}
       />
       
-      {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {statsCards.map((stat) => (
-          <Card key={stat.title}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                {stat.title}
-              </CardTitle>
-              <stat.icon className={`h-4 w-4 ${stat.color}`} />
+      <div className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
+        {/* Stats Cards */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {statsCards.map((stat) => (
+            <Card key={stat.title}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  {stat.title}
+                </CardTitle>
+                <stat.icon className={`h-4 w-4 ${stat.color}`} />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stat.value}</div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Charts Section */}
+        <div className="grid gap-4">
+          <DashboardCharts />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-7">
+          {/* Activity Overview */}
+          <Card className="col-span-1 md:col-span-4">
+            <CardHeader>
+              <CardTitle>نشاط هذا الأسبوع</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+              <div className="space-y-4">
+                {/* Progress Bars for Weekly Stats */}
+                <div className="space-y-3">
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium">العملاء الجدد</span>
+                      <span className="text-sm text-muted-foreground">15</span>
+                    </div>
+                    <div className="w-full bg-secondary rounded-full h-2">
+                      <div className="bg-blue-600 h-2 rounded-full" style={{width: '75%'}}></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium">المهام المكتملة</span>
+                      <span className="text-sm text-muted-foreground">28</span>
+                    </div>
+                    <div className="w-full bg-secondary rounded-full h-2">
+                      <div className="bg-green-600 h-2 rounded-full" style={{width: '90%'}}></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium">المواعيد</span>
+                      <span className="text-sm text-muted-foreground">12</span>
+                    </div>
+                    <div className="w-full bg-secondary rounded-full h-2">
+                      <div className="bg-purple-600 h-2 rounded-full" style={{width: '60%'}}></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium">المتابعات</span>
+                      <span className="text-sm text-muted-foreground">42</span>
+                    </div>
+                    <div className="w-full bg-secondary rounded-full h-2">
+                      <div className="bg-orange-600 h-2 rounded-full" style={{width: '85%'}}></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick Actions */}
+                <div className="pt-4 border-t">
+                  <h4 className="text-sm font-semibold mb-3">إجراءات سريعة</h4>
+                  <div className="grid grid-cols-2 gap-2">
+                    <a href="/clients" className="inline-flex items-center justify-center rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
+                      <Users className="ml-2 h-4 w-4" />
+                      العملاء
+                    </a>
+                    <a href="/attendance" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
+                      <Clock className="ml-2 h-4 w-4" />
+                      الحضوض
+                    </a>
+                    <a href="/reports" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
+                      <TrendingUp className="ml-2 h-4 w-4" />
+                      التقارير
+                    </a>
+                    <a href="/notifications" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
+                      <Activity className="ml-2 h-4 w-4" />
+                      الإشعارات
+                    </a>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
-        ))}
-      </div>
 
-      {/* Charts Section */}
-      <div className="grid gap-4">
-        <DashboardCharts />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-7">
-        {/* Activity Overview */}
-        <Card className="col-span-1 md:col-span-4">
-          <CardHeader>
-            <CardTitle>نشاط هذا الأسبوع</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {/* Progress Bars for Weekly Stats */}
+          {/* Recent Clients */}
+          <Card className="col-span-1 md:col-span-3">
+            <CardHeader>
+              <CardTitle>
+                {user.role === 'admin' || user.role === 'moderator' || user.role === 'team_leader'
+                  ? 'العملاء الجدد'
+                  : 'عملائي الأخيرة'}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
               <div className="space-y-3">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">العملاء الجدد</span>
-                    <span className="text-sm text-muted-foreground">15</span>
+                {recentClients.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Users className="h-8 w-8 mx-auto mb-2 opacity-20" />
+                    <p className="text-sm">لا توجد عملاء بعد</p>
                   </div>
-                  <div className="w-full bg-secondary rounded-full h-2">
-                    <div className="bg-blue-600 h-2 rounded-full" style={{width: '75%'}}></div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">المهام المكتملة</span>
-                    <span className="text-sm text-muted-foreground">28</span>
-                  </div>
-                  <div className="w-full bg-secondary rounded-full h-2">
-                    <div className="bg-green-600 h-2 rounded-full" style={{width: '90%'}}></div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">المواعيد</span>
-                    <span className="text-sm text-muted-foreground">12</span>
-                  </div>
-                  <div className="w-full bg-secondary rounded-full h-2">
-                    <div className="bg-purple-600 h-2 rounded-full" style={{width: '60%'}}></div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium">المتابعات</span>
-                    <span className="text-sm text-muted-foreground">42</span>
-                  </div>
-                  <div className="w-full bg-secondary rounded-full h-2">
-                    <div className="bg-orange-600 h-2 rounded-full" style={{width: '85%'}}></div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Quick Actions */}
-              <div className="pt-4 border-t">
-                <h4 className="text-sm font-semibold mb-3">إجراءات سريعة</h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <a href="/clients" className="inline-flex items-center justify-center rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
-                    <Users className="ml-2 h-4 w-4" />
-                    العملاء
-                  </a>
-                  <a href="/attendance" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
-                    <Clock className="ml-2 h-4 w-4" />
-                    الحضوض
-                  </a>
-                  <a href="/reports" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
-                    <TrendingUp className="ml-2 h-4 w-4" />
-                    التقارير
-                  </a>
-                  <a href="/notifications" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
-                    <Activity className="ml-2 h-4 w-4" />
-                    الإشعارات
-                  </a>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Recent Clients */}
-        <Card className="col-span-1 md:col-span-3">
-          <CardHeader>
-            <CardTitle>
-              {user.role === 'admin' || user.role === 'moderator' || user.role === 'team_leader'
-                ? 'العملاء الجدد'
-                : 'عملائي الأخيرة'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {recentClients.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Users className="h-8 w-8 mx-auto mb-2 opacity-20" />
-                  <p className="text-sm">لا توجد عملاء بعد</p>
-                </div>
-              ) : (
-                recentClients.map((client: any) => (
-                  <div
-                    key={client.id}
-                    className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent/50 transition-colors"
-                  >
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium">{client.name}</p>
-                      <p className="text-xs text-muted-foreground">{client.phone}</p>
+                ) : (
+                  recentClients.map((client: any) => (
+                    <div
+                      key={client.id}
+                      className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent/50 transition-colors"
+                    >
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium">{client.name}</p>
+                        <p className="text-xs text-muted-foreground">{client.phone}</p>
+                      </div>
+                      <div className="text-left">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
+                            client.transfer_status === 'approved'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : client.transfer_status === 'active'
+                              ? 'bg-sky-100 text-sky-700'
+                              : 'bg-gray-100 text-gray-700'
+                          }`}
+                        >
+                          {client.transfer_status === 'approved' && 'معتمد'}
+                          {client.transfer_status === 'active' && 'نشط'}
+                          {client.transfer_status === 'bad_client' && 'عميل سيء'}
+                          {client.transfer_status === 'converted' && 'محول'}
+                          {!client.transfer_status && 'جديد'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-left">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
-                          client.transfer_status === 'approved'
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : client.transfer_status === 'active'
-                            ? 'bg-sky-100 text-sky-700'
-                            : 'bg-gray-100 text-gray-700'
-                        }`}
-                      >
-                        {client.transfer_status === 'approved' && 'معتمد'}
-                        {client.transfer_status === 'active' && 'نشط'}
-                        {client.transfer_status === 'bad_client' && 'عميل سيء'}
-                        {client.transfer_status === 'converted' && 'محول'}
-                        {!client.transfer_status && 'جديد'}
-                      </span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

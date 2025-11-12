@@ -86,3 +86,9 @@
     font-family: 'Tajawal', sans-serif;
   }
 }
+
+@layer components {
+  .card {
+    @apply rounded-xl border-border/60 shadow-sm;
+  }
+}
