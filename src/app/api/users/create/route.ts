@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     const { data: userData, error: userError } = await supabase
       .from('users')
       .select('role')
-      .eq('id', currentUser.id)
+      .eq('uid', currentUser.id)
       .single();
 
     if (userError || userData?.role !== 'admin') {
@@ -84,13 +84,13 @@ export async function POST(request: NextRequest) {
 
     // Create user profile in users table using admin client
     const { error: profileError } = await adminClient.from('users').insert({
-      id: authData.user.id,
+      uid: authData.user.id,
       email,
-      full_name,
+      name: full_name,
       phone: phone || null,
       role,
-      avatar_url: avatar_url || null,
-      status: 'active',
+      photo_url: avatar_url || null,
+      active: true,
     });
 
     if (profileError) {

@@ -41,12 +41,14 @@ const formSchema = z.object({
   phone: z.string().optional(),
   role: z.enum([
     'admin',
+    'moderator',
     'pr',
-    'market_research',
+    'market_researcher',
     'creative',
-    'content_creator',
+    'content',
+    'designer',
     'media_buyer',
-    'accountant',
+    'team_leader',
   ]),
   password: z
     .string()
@@ -68,7 +70,7 @@ export function UserDialog({
   onSuccess,
 }: UserDialogProps) {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(
-    user?.avatar_url || null
+    user?.photo_url || null
   );
   const isEditing = !!user;
 
@@ -76,7 +78,7 @@ export function UserDialog({
     resolver: zodResolver(formSchema),
     defaultValues: {
       email: user?.email || '',
-      full_name: user?.full_name || '',
+      full_name: user?.name || '',
       phone: user?.phone || '',
       role: user?.role || 'pr',
       password: '',
@@ -87,12 +89,12 @@ export function UserDialog({
     if (user) {
       form.reset({
         email: user.email,
-        full_name: user.full_name || '',
+        full_name: user.name || '',
         phone: user.phone || '',
         role: user.role,
         password: '',
       });
-      setAvatarUrl(user.avatar_url);
+      setAvatarUrl(user.photo_url);
     } else {
       form.reset({
         email: '',
@@ -136,10 +138,10 @@ export function UserDialog({
       if (isEditing && user) {
         // Update existing user
         const updateData: any = {
-          full_name: values.full_name,
+          name: values.full_name,
           phone: values.phone,
           role: values.role,
-          avatar_url: avatarUrl,
+          photo_url: avatarUrl,
         };
 
         await update(user.id, updateData);
@@ -312,16 +314,16 @@ export function UserDialog({
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="admin">مدير</SelectItem>
+                      <SelectItem value="moderator">مشرف</SelectItem>
                       <SelectItem value="pr">علاقات عامة</SelectItem>
-                      <SelectItem value="market_research">
-                        بحث تسويقي
+                      <SelectItem value="market_researcher">
+                        باحث تسويقي
                       </SelectItem>
                       <SelectItem value="creative">كريتيف</SelectItem>
-                      <SelectItem value="content_creator">
-                        صانع محتوى
-                      </SelectItem>
+                      <SelectItem value="content">صانع محتوى</SelectItem>
+                      <SelectItem value="designer">مصمم</SelectItem>
                       <SelectItem value="media_buyer">ميديا باير</SelectItem>
-                      <SelectItem value="accountant">محاسب</SelectItem>
+                      <SelectItem value="team_leader">قائد فريق</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
