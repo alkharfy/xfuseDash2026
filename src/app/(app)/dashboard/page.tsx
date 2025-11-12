@@ -194,13 +194,12 @@ export default async function DashboardPage() {
   }[user.role] || '';
 
   return (
-    <>
+    <div className="space-y-6">
       <PageHeader
         title={`مرحباً، ${user.name}`}
         description={roleLabel}
       />
-      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-
+      
       {/* Stats Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {statsCards.map((stat) => (
@@ -284,7 +283,7 @@ export default async function DashboardPage() {
                   </a>
                   <a href="/attendance" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
                     <Clock className="ml-2 h-4 w-4" />
-                    الحضور
+                    الحضوض
                   </a>
                   <a href="/reports" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
                     <TrendingUp className="ml-2 h-4 w-4" />
@@ -351,6 +350,5 @@ export default async function DashboardPage() {
         </Card>
       </div>
     </div>
-    </>
   );
 }

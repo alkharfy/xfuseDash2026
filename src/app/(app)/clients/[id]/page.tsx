@@ -56,5 +56,9 @@ export default async function ClientDetailPage({ params }: ClientDetailPageProps
     redirect('/clients');
   }
 
-  return <ClientDetailView client={client} currentUser={user} />;
+  return (
+    <div className="h-full">
+      <ClientDetailView client={client} currentUser={user} />
+    </div>
+  );
 }

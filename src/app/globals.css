@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --background: 226 100% 98%;
+    --background: 226 100% 99%;
     --foreground: 226 25% 15%;
     --card: 226 100% 100%;
     --card-foreground: 226 25% 15%;
@@ -12,16 +12,16 @@
     --popover-foreground: 226 25% 15%;
     --primary: 233 49% 47%;
     --primary-foreground: 210 20% 98%;
-    --secondary: 226 50% 95%;
+    --secondary: 226 50% 96%;
     --secondary-foreground: 233 49% 47%;
-    --muted: 226 50% 95%;
+    --muted: 226 50% 96%;
     --muted-foreground: 226 20% 45%;
     --accent: 259 47% 60%;
     --accent-foreground: 210 20% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 226 30% 90%;
-    --input: 226 30% 90%;
+    --border: 226 30% 92%;
+    --input: 226 30% 92%;
     --ring: 233 49% 47%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
@@ -29,6 +29,7 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
+
     --sidebar-background: 233 45% 25%;
     --sidebar-foreground: 233 20% 88%;
     --sidebar-primary: 259 47% 60%;
@@ -38,6 +39,7 @@
     --sidebar-border: 233 49% 37%;
     --sidebar-ring: 259 47% 70%;
   }
+
   .dark {
     --background: 226 25% 10%;
     --foreground: 226 15% 96%;
@@ -63,6 +65,7 @@
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+
     --sidebar-background: 226 25% 10%;
     --sidebar-foreground: 226 15% 85%;
     --sidebar-primary: 259 47% 60%;
@@ -80,6 +83,6 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Tajawal', sans-serif;
   }
 }
