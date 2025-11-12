@@ -22,7 +22,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Calendar as CalendarIcon, Plus, Image as ImageIcon, FileText, Trash2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Plus, Image as ImageIcon, FileText, Trash2, Download } from 'lucide-react';
 import { useFileUpload } from '@/hooks/supabase/use-file-upload';
 import { useSupabaseMutation } from '@/hooks/supabase/use-supabase-mutation';
 import { format } from 'date-fns';
@@ -98,6 +98,8 @@ export function CreativeSection({ client, currentUser, onUpdate }: CreativeSecti
           setPreview(reader.result as string);
         };
         reader.readAsDataURL(file);
+      } else {
+        setPreview(null);
       }
     }
   };
@@ -143,11 +145,11 @@ export function CreativeSection({ client, currentUser, onUpdate }: CreativeSecti
   const getFileTypeIcon = (type: string) => {
     switch (type) {
       case 'image':
-        return <ImageIcon className="h-5 w-5" />;
+        return <ImageIcon className="h-10 w-10 text-muted-foreground" />;
       case 'video':
-        return <FileText className="h-5 w-5" />;
+        return <FileText className="h-10 w-10 text-muted-foreground" />;
       default:
-        return <FileText className="h-5 w-5" />;
+        return <FileText className="h-10 w-10 text-muted-foreground" />;
     }
   };
 
@@ -285,9 +287,9 @@ export function CreativeSection({ client, currentUser, onUpdate }: CreativeSecti
             <p className="text-xs mt-1">قم برفع التصاميم والأصول الإبداعية هنا</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {assets.map((asset) => (
-              <Card key={asset.id} className="overflow-hidden">
+              <Card key={asset.id} className="overflow-hidden group">
                 <div className="relative">
                   {asset.file_type === 'image' ? (
                     <img
@@ -300,6 +302,7 @@ export function CreativeSection({ client, currentUser, onUpdate }: CreativeSecti
                       {getFileTypeIcon(asset.file_type)}
                     </div>
                   )}
+                  <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors" />
                   <div className="absolute top-2 left-2">
                     <Badge variant="secondary" className="backdrop-blur-sm bg-background/80">
                       {asset.file_type === 'image' && 'صورة'}
@@ -307,37 +310,39 @@ export function CreativeSection({ client, currentUser, onUpdate }: CreativeSecti
                       {asset.file_type === 'design' && 'تصميم'}
                     </Badge>
                   </div>
+                  <div className="absolute bottom-2 right-2 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button
+                        size="icon"
+                        variant="secondary"
+                        className="h-8 w-8"
+                        asChild
+                      >
+                        <a href={asset.file_url} download>
+                          <Download className="h-4 w-4" />
+                        </a>
+                      </Button>
+                      {canEdit && (
+                        <Button
+                          size="icon"
+                          variant="destructive"
+                          className="h-8 w-8"
+                          onClick={() => handleDeleteAsset(asset.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                  </div>
                 </div>
                 <CardContent className="p-4">
-                  <h4 className="font-medium mb-1">{asset.title}</h4>
+                  <h4 className="font-semibold mb-1 truncate">{asset.title}</h4>
                   {asset.description && (
                     <p className="text-xs text-muted-foreground line-clamp-2 mb-2">
                       {asset.description}
                     </p>
                   )}
-                  <div className="flex items-center justify-between mt-3">
-                    <span className="text-xs text-muted-foreground">
-                      {format(new Date(asset.created_at), 'dd MMM yyyy', { locale: ar })}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => window.open(asset.file_url, '_blank')}
-                      >
-                        عرض
-                      </Button>
-                      {canEdit && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleDeleteAsset(asset.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    {format(new Date(asset.created_at), 'dd MMM yyyy', { locale: ar })}
+                  </span>
                 </CardContent>
               </Card>
             ))}

@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Calendar, Clock, Plus, Check, X, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Calendar, Clock, Plus, Check, X, ArrowRight } from 'lucide-react';
 import { createBrowserClient } from '@/lib/supabase/client';
 
 interface PRSectionProps {
@@ -226,7 +226,7 @@ export function PRSection({ client, currentUser }: PRSectionProps) {
               >
                 نشط
               </Button>
-              <ArrowLeft className="h-4 w-4 text-muted-foreground" />
+              <ArrowRight className="h-4 w-4 text-muted-foreground" />
               <Button
                 size="sm"
                 variant={client.transfer_status === 'bad_client' ? 'destructive' : 'outline'}
@@ -235,7 +235,7 @@ export function PRSection({ client, currentUser }: PRSectionProps) {
               >
                 عميل سيء
               </Button>
-              <ArrowLeft className="h-4 w-4 text-muted-foreground" />
+              <ArrowRight className="h-4 w-4 text-muted-foreground" />
               <Button
                 size="sm"
                 variant={client.transfer_status === 'approved' ? 'default' : 'outline'}
@@ -245,7 +245,7 @@ export function PRSection({ client, currentUser }: PRSectionProps) {
               >
                 معتمد
               </Button>
-              <ArrowLeft className="h-4 w-4 text-muted-foreground" />
+              <ArrowRight className="h-4 w-4 text-muted-foreground" />
               <Button
                 size="sm"
                 variant={client.transfer_status === 'converted' ? 'default' : 'outline'}

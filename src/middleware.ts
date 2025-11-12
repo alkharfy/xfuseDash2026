@@ -17,30 +17,45 @@ export async function middleware(request: NextRequest) {
           return request.cookies.get(name)?.value;
         },
         set(name: string, value: string, options) {
-          request.cookies.set({ name, value, ...options });
+          // Set cookie options for embedded/iframe contexts
+          const cookieOptions = {
+            ...options,
+            sameSite: 'lax' as const,
+            // Don't use secure in development for embedded browsers
+            secure: false,
+            path: '/',
+          };
+          request.cookies.set({ name, value, ...cookieOptions });
           response = NextResponse.next({
             request: {
               headers: request.headers,
             },
           });
-          response.cookies.set({ name, value, ...options });
+          response.cookies.set({ name, value, ...cookieOptions });
         },
         remove(name: string, options) {
-          request.cookies.set({ name, value: '', ...options });
+          const cookieOptions = {
+            ...options,
+            sameSite: 'lax' as const,
+            // Don't use secure in development for embedded browsers
+            secure: false,
+            path: '/',
+          };
+          request.cookies.set({ name, value: '', ...cookieOptions });
           response = NextResponse.next({
             request: {
               headers: request.headers,
             },
           });
-          response.cookies.set({ name, value: '', ...options });
+          response.cookies.set({ name, value: '', ...cookieOptions });
         },
       },
     }
   );
 
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
+    data: { user },
+  } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
 
@@ -52,17 +67,17 @@ export async function middleware(request: NextRequest) {
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
 
   // Redirect to login if not authenticated and accessing protected route
-  if (!session && isProtectedRoute) {
+  if (!user && isProtectedRoute) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
   // Redirect to dashboard if authenticated and trying to access login or home
-  if (session && (pathname === '/login' || pathname === '/')) {
+  if (user && (pathname === '/login' || pathname === '/')) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
   // Redirect home to login if not authenticated
-  if (!session && pathname === '/') {
+  if (!user && pathname === '/') {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 

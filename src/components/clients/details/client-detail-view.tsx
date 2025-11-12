@@ -25,6 +25,7 @@ import { ReviewsSection } from './reviews-section';
 import { ServicesTab } from './services-tab';
 import { NotesTab } from './notes-tab';
 import { PageHeader } from '@/components/layout/page-header';
+import { WhatsAppTab } from './whatsapp-tab';
 
 interface ClientDetailViewProps {
   client: Client;
@@ -148,9 +149,10 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-3 lg:w-[500px]">
+        <TabsList className="grid w-full grid-cols-4 lg:w-fit">
           <TabsTrigger value="sections">الأقسام</TabsTrigger>
           <TabsTrigger value="services">الخدمات</TabsTrigger>
+          <TabsTrigger value="whatsapp">واتساب</TabsTrigger>
           <TabsTrigger value="notes">الملاحظات</TabsTrigger>
         </TabsList>
 
@@ -277,6 +279,11 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
         {/* Services Tab */}
         <TabsContent value="services">
           <ServicesTab client={client} currentUser={currentUser} />
+        </TabsContent>
+        
+        {/* WhatsApp Tab */}
+        <TabsContent value="whatsapp">
+          <WhatsAppTab client={client} currentUser={currentUser} />
         </TabsContent>
 
         {/* Notes Tab */}

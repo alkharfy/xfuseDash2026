@@ -14,7 +14,14 @@ export const createServerClient = async () => {
         },
         async set(name: string, value: string, options) {
           try {
-            cookieStore.set({ name, value, ...options });
+            const cookieOptions = {
+              ...options,
+              sameSite: 'lax' as const,
+              // Don't use secure in development for embedded browsers
+              secure: false,
+              path: '/',
+            };
+            cookieStore.set({ name, value, ...cookieOptions });
           } catch (error) {
             // The `set` method was called from a Server Component.
             // This can be ignored if you have middleware refreshing
@@ -23,7 +30,14 @@ export const createServerClient = async () => {
         },
         async remove(name: string, options) {
           try {
-            cookieStore.set({ name, value: '', ...options });
+            const cookieOptions = {
+              ...options,
+              sameSite: 'lax' as const,
+              // Don't use secure in development for embedded browsers
+              secure: false,
+              path: '/',
+            };
+            cookieStore.set({ name, value: '', ...cookieOptions });
           } catch (error) {
             // The `delete` method was called from a Server Component.
             // This can be ignored if you have middleware refreshing

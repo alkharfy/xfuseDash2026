@@ -13,13 +13,17 @@ const loginSchema = z.object({
 export async function login(formData: z.infer<typeof loginSchema>) {
   const supabase = await createServerClient();
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: formData.email,
     password: formData.password,
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    throw new Error(error.message);
+  }
+
+  if (!data.session) {
+    throw new Error('فشل في إنشاء الجلسة');
   }
 
   // Revalidate cache to ensure fresh session data

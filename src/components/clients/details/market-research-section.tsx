@@ -231,15 +231,15 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
 
                 <div className="flex items-center gap-2">
                   <Button
-                    size="sm"
-                    variant="outline"
+                    size="icon"
+                    variant="ghost"
                     onClick={() => window.open(file.file_url, '_blank')}
                   >
                     <Eye className="h-4 w-4" />
                   </Button>
                   <Button
-                    size="sm"
-                    variant="outline"
+                    size="icon"
+                    variant="ghost"
                     asChild
                   >
                     <a href={file.file_url} download>
@@ -248,8 +248,8 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
                   </Button>
                   {canEdit && (
                     <Button
-                      size="sm"
-                      variant="outline"
+                      size="icon"
+                      variant="ghost"
                       onClick={() => handleDeleteFile(file.id)}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
