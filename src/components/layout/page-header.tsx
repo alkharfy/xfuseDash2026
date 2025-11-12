@@ -4,6 +4,7 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { NotificationsBell } from '@/components/notifications/notifications-bell';
 import { useEffect, useState } from 'react';
 import { createBrowserClient } from '@/lib/supabase/client';
+import { ThemeToggle } from './theme-toggle';
 
 interface PageHeaderProps {
   title: string;
@@ -47,8 +48,11 @@ export function PageHeader({ title, description, children, showNotifications = t
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {showNotifications && userId && <NotificationsBell userId={userId} />}
           {children}
+          <div className="flex items-center gap-1">
+            {showNotifications && userId && <NotificationsBell userId={userId} />}
+            <ThemeToggle />
+          </div>
         </div>
       </div>
     </div>

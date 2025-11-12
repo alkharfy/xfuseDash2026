@@ -241,6 +241,23 @@ npx tsx scripts/setup-storage.ts
 2. تأكد من صحة جميع متغيرات البيئة في `.env`
 3. أعد تشغيل الخادم
 
+### مشكلة: "new row violates row-level security policy" عند إضافة مستخدم
+
+**السبب:** RLS policy لا تسمح لـ service_role بإضافة مستخدمين
+
+**الحل:** راجع ملف [QUICK_FIX_USERS.md](QUICK_FIX_USERS.md) لتطبيق SQL في Supabase Dashboard
+
+**أو طبّق هذا SQL مباشرة:**
+```sql
+DROP POLICY IF EXISTS "users_insert_admin" ON users;
+CREATE POLICY "users_insert_admin_or_service"
+  ON users FOR INSERT
+  TO authenticated, service_role
+  WITH CHECK (
+    current_setting('role') = 'service_role' OR is_admin()
+  );
+```
+
 ### مشكلة: "permission denied for table users"
 
 **الحل:** RLS بيمنع الوصول. تأكد إنك:
