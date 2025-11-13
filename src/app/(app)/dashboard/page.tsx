@@ -195,7 +195,7 @@ export default async function DashboardPage() {
 
   const statsCards = getStatsCards();
 
-  const roleLabel = {
+  const roleLabels: Record<string, string> = {
     'admin': 'مدير النظام',
     'moderator': 'مشرف',
     'pr': 'علاقات عامة',
@@ -205,7 +205,9 @@ export default async function DashboardPage() {
     'market_researcher': 'باحث تسويق',
     'media_buyer': 'مشتري إعلانات',
     'team_leader': 'قائد فريق',
-  }[user.role] || '';
+  };
+
+  const roleLabel = roleLabels[user.role] || '';
 
   return (
     <div className="flex flex-col h-full">
