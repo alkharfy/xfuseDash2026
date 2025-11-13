@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { useRouter } from 'next/navigation';
 import {
   Dialog,
   DialogContent,
@@ -102,6 +103,17 @@ const ideaFormSchema = z.object({
 
 type IdeaFormValues = z.infer<typeof ideaFormSchema>;
 
+interface CalendarEntry {
+  id: string;
+  date: string;
+  title: string;
+  platform: string;
+  status: string;
+  clientId: string;
+  clientName: string;
+  [key: string]: any;
+}
+
 interface AddIdeaDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -109,6 +121,8 @@ interface AddIdeaDialogProps {
   clients: Client[];
   users: CustomUser[];
   currentUser: User;
+  editingEntry?: CalendarEntry | null;
+  editingClient?: Client | null;
 }
 
 export function AddIdeaDialog({
@@ -117,10 +131,14 @@ export function AddIdeaDialog({
   selectedDate,
   clients,
   users,
-  currentUser
+  currentUser,
+  editingEntry,
+  editingClient
 }: AddIdeaDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const supabase = createBrowserClient();
+  const router = useRouter();
+  const isEditing = !!editingEntry;
 
   const form = useForm<IdeaFormValues>({
     resolver: zodResolver(ideaFormSchema),
@@ -136,12 +154,68 @@ export function AddIdeaDialog({
     },
   });
 
-  // Reset form when dialog opens with new date
-  useState(() => {
-    if (selectedDate) {
-      form.setValue('date', selectedDate);
+  // Load editing data when dialog opens
+  useEffect(() => {
+    if (open && editingEntry && editingClient) {
+      // تحميل جميع بيانات الفكرة للتعديل
+      form.reset({
+        clientId: editingClient.id,
+        date: new Date(editingEntry.date),
+        title: editingEntry.title || '',
+        platform: editingEntry.platform || '',
+        contentType: editingEntry.contentType || '',
+        postGoal: editingEntry.postGoal || '',
+        contentPillar: editingEntry.contentPillar || '',
+        language: editingEntry.language || '',
+        campaign: editingEntry.campaign || '',
+        targetAudience: editingEntry.targetAudience || '',
+        caption: editingEntry.caption || '',
+        cta: editingEntry.cta || '',
+        hashtags: editingEntry.hashtags || '',
+        designNotes: editingEntry.designNotes || '',
+        referenceUrl: editingEntry.referenceUrl || '',
+        hasLogo: editingEntry.hasLogo || false,
+        hasBrandGuide: editingEntry.hasBrandGuide || false,
+        hasRawImages: editingEntry.hasRawImages || false,
+        hasProductLibrary: editingEntry.hasProductLibrary || false,
+        aspectRatio: editingEntry.aspectRatio || '',
+        videoDuration: editingEntry.videoDuration || '',
+        exportSettings: editingEntry.exportSettings || '',
+        hasSubtitles: editingEntry.hasSubtitles || false,
+        writerId: editingEntry.writerId || '',
+        designerId: editingEntry.designerId || '',
+        approvalStatus: editingEntry.approvalStatus || 'draft',
+        publishMethod: editingEntry.publishMethod || '',
+        schedulingTool: editingEntry.schedulingTool || '',
+        postUrl: editingEntry.postUrl || '',
+        hasBoost: editingEntry.hasBoost || false,
+        utmParameters: editingEntry.utmParameters || '',
+        reach: editingEntry.reach || '',
+        impressions: editingEntry.impressions || '',
+        likes: editingEntry.likes || '',
+        comments: editingEntry.comments || '',
+        shares: editingEntry.shares || '',
+        saves: editingEntry.saves || '',
+        ctr: editingEntry.ctr || '',
+        cpc: editingEntry.cpc || '',
+        cpl: editingEntry.cpl || '',
+        roas: editingEntry.roas || '',
+        performanceNotes: editingEntry.performanceNotes || '',
+      });
+    } else if (open && !editingEntry) {
+      // إعادة تعيين النموذج لإضافة فكرة جديدة
+      form.reset({
+        date: selectedDate || new Date(),
+        approvalStatus: 'draft',
+        hasLogo: false,
+        hasBrandGuide: false,
+        hasRawImages: false,
+        hasProductLibrary: false,
+        hasSubtitles: false,
+        hasBoost: false,
+      });
     }
-  });
+  }, [open, editingEntry, editingClient, selectedDate, form]);
 
   const onSubmit = async (values: IdeaFormValues) => {
     try {
@@ -154,10 +228,17 @@ export function AddIdeaDialog({
         return;
       }
 
-      // Create new calendar entry
-      const newEntry = {
-        id: crypto.randomUUID(),
-        date: format(values.date, 'yyyy-MM-dd'),
+      // Prepare entry data
+      // Fix timezone issue - use local date parts
+      const localDate = new Date(values.date);
+      const year = localDate.getFullYear();
+      const month = String(localDate.getMonth() + 1).padStart(2, '0');
+      const day = String(localDate.getDate()).padStart(2, '0');
+      const dateString = `${year}-${month}-${day}`;
+
+      const entryData = {
+        id: isEditing ? editingEntry!.id : crypto.randomUUID(),
+        date: dateString,
         title: values.title,
         platform: values.platform,
         contentType: values.contentType,
@@ -198,15 +279,25 @@ export function AddIdeaDialog({
         cpl: values.cpl,
         roas: values.roas,
         performanceNotes: values.performanceNotes,
-        createdAt: new Date().toISOString(),
-        createdBy: currentUser.id,
+        createdAt: isEditing ? editingEntry!.createdAt : new Date().toISOString(),
+        createdBy: isEditing ? editingEntry!.createdBy : currentUser.id,
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentUser.id,
       };
 
       // Get existing calendar or initialize
       const currentCalendar = client.content_calendar || [];
 
-      // Add new entry
-      const updatedCalendar = [...currentCalendar, newEntry];
+      let updatedCalendar;
+      if (isEditing) {
+        // تحديث الفكرة الموجودة
+        updatedCalendar = currentCalendar.map((entry: any) =>
+          entry.id === editingEntry!.id ? entryData : entry
+        );
+      } else {
+        // إضافة فكرة جديدة
+        updatedCalendar = [...currentCalendar, entryData];
+      }
 
       // Update client in database
       const { error } = await supabase
@@ -216,12 +307,14 @@ export function AddIdeaDialog({
 
       if (error) throw error;
 
-      toast.success('تم إضافة الفكرة بنجاح');
-      form.reset();
-      onOpenChange(false);
+      toast.success(isEditing ? 'تم تحديث الفكرة بنجاح' : 'تم إضافة الفكرة بنجاح');
 
-      // Reload page to show new entry
-      window.location.reload();
+      // Refresh the page data
+      router.refresh();
+
+      // Close dialog and reset form
+      onOpenChange(false);
+      form.reset();
 
     } catch (error: any) {
       console.error('Error adding idea:', error);
@@ -239,9 +332,11 @@ export function AddIdeaDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>إضافة فكرة جديدة</DialogTitle>
+          <DialogTitle>{isEditing ? 'تعديل الفكرة' : 'إضافة فكرة جديدة'}</DialogTitle>
           <DialogDescription>
-            أدخل تفاصيل الفكرة الإبداعية الجديدة لتقويم المحتوى.
+            {isEditing
+              ? 'قم بتعديل تفاصيل الفكرة الإبداعية.'
+              : 'أدخل تفاصيل الفكرة الإبداعية الجديدة لتقويم المحتوى.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -1106,7 +1201,7 @@ export function AddIdeaDialog({
               </Button>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                إضافة الفكرة
+                {isEditing ? 'تحديث الفكرة' : 'إضافة الفكرة'}
               </Button>
             </DialogFooter>
           </form>

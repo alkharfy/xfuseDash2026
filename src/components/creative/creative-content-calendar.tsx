@@ -43,6 +43,8 @@ export function CreativeContentCalendar({
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isAddIdeaDialogOpen, setIsAddIdeaDialogOpen] = useState(false);
   const [selectedClientForDetails, setSelectedClientForDetails] = useState<Client | null>(null);
+  const [selectedEntryForEdit, setSelectedEntryForEdit] = useState<CalendarEntry | null>(null);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
 
   // Extract calendar entries from all clients
   const allEntries = useMemo(() => {
@@ -131,7 +133,22 @@ export function CreativeContentCalendar({
 
   const handleDateClick = (date: Date) => {
     setSelectedDate(date);
+    setSelectedEntryForEdit(null);
+    setEditingClient(null);
     setIsAddIdeaDialogOpen(true);
+  };
+
+  const handleEntryClick = (e: React.MouseEvent, entry: CalendarEntry) => {
+    e.stopPropagation(); // منع فتح dialog اليوم
+
+    // البحث عن العميل والفكرة
+    const client = clients.find(c => c.id === entry.clientId);
+    if (client) {
+      setEditingClient(client);
+      setSelectedEntryForEdit(entry);
+      setSelectedDate(new Date(entry.date));
+      setIsAddIdeaDialogOpen(true);
+    }
   };
 
   // Month/Year name in Arabic
@@ -262,23 +279,25 @@ export function CreativeContentCalendar({
                 </div>
 
                 {/* Entries for this date */}
-                <div className="space-y-1">
+                <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
                   {entries.slice(0, 3).map(entry => (
                     <div
                       key={entry.id}
+                      onClick={(e) => handleEntryClick(e, entry)}
                       className={cn(
-                        'text-xs p-1 rounded truncate',
+                        'text-xs p-1.5 rounded cursor-pointer hover:opacity-80 transition-opacity',
                         entry.status === 'approved' && 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
                         entry.status === 'pending' && 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
                         entry.status === 'draft' && 'bg-gray-100 dark:bg-gray-800/50 text-gray-800 dark:text-gray-300'
                       )}
-                      title={`${entry.clientName} - ${entry.title}`}
+                      title={`${entry.clientName} - ${entry.title} (انقر للتعديل)`}
                     >
-                      {entry.title}
+                      <div className="font-semibold truncate">{entry.clientName}</div>
+                      <div className="truncate opacity-90">{entry.title}</div>
                     </div>
                   ))}
                   {entries.length > 3 && (
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-xs text-muted-foreground px-1">
                       +{entries.length - 3} المزيد
                     </div>
                   )}
@@ -305,7 +324,7 @@ export function CreativeContentCalendar({
         </div>
       </div>
 
-      {/* Add Idea Dialog */}
+      {/* Add/Edit Idea Dialog */}
       <AddIdeaDialog
         open={isAddIdeaDialogOpen}
         onOpenChange={setIsAddIdeaDialogOpen}
@@ -313,6 +332,8 @@ export function CreativeContentCalendar({
         clients={clients}
         users={users}
         currentUser={currentUser}
+        editingEntry={selectedEntryForEdit}
+        editingClient={editingClient}
       />
 
       {/* Client Details Sheet */}

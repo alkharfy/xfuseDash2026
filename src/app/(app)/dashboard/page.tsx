@@ -6,8 +6,22 @@ import { PROFIT_SHARES } from '@/lib/types';
 import type { User } from '@/lib/types';
 import { PageHeader } from '@/components/layout/page-header';
 import { DashboardCharts } from './dashboard-client';
+import { DashboardHero } from '@/components/dashboard/dashboard-hero';
 
-async function getDashboardStats(userId: string, userRole: string) {
+type DashboardStats = {
+  profitShare: string;
+  todayClients?: number;
+  activeClients?: number;
+  underReview?: number;
+  approved?: number;
+  todayTasks?: number;
+  myClients?: number;
+  pendingTasks?: number;
+  completedTasks?: number;
+  totalTasks?: number;
+};
+
+async function getDashboardStats(userId: string, userRole: string): Promise<DashboardStats> {
   const supabase = await createServerClient();
 
   // Get today's date
@@ -30,7 +44,7 @@ async function getDashboardStats(userId: string, userRole: string) {
     .eq('status', 'under_review');
 
   // Role-based stats
-  let roleSpecificStats = {};
+  let roleSpecificStats: Partial<DashboardStats> = {};
 
   if (userRole === 'admin' || userRole === 'moderator' || userRole === 'team_leader') {
     // Admin/Moderator stats
@@ -201,18 +215,29 @@ export default async function DashboardPage() {
       />
       
       <div className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
+        <DashboardHero />
         {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {statsCards.map((stat) => (
-            <Card key={stat.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
+            <Card
+              key={stat.title}
+              className="relative overflow-hidden border border-border/70 bg-card/80 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5"
+            >
+              <div className="pointer-events-none absolute inset-x-0 -top-10 h-24 bg-gradient-to-br from-primary/15 via-accent/10 to-transparent" />
+
+              <CardHeader className="relative flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground">
                   {stat.title}
                 </CardTitle>
-                <stat.icon className={`h-4 w-4 ${stat.color}`} />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
+                  <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                </div>
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
+
+              <CardContent className="relative">
+                <div className="text-2xl font-semibold tracking-tight">
+                  {stat.value}
+                </div>
               </CardContent>
             </Card>
           ))}
