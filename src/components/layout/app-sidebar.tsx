@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import {
   Sidebar,
   SidebarHeader,
@@ -15,14 +16,37 @@ import {
 } from '@/components/ui/sidebar';
 import { navItems } from '@/lib/constants';
 import type { User } from '@supabase/supabase-js';
+import type { UserRole } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { LogOut } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { logout } from '@/app/(auth)/auth.actions';
 import { Button } from '../ui/button';
+import { createBrowserClient } from '@/lib/supabase/client';
 
 export function AppSidebar({ user }: { user: User | null }) {
   const pathname = usePathname();
+  const [userRole, setUserRole] = useState<UserRole | undefined>(undefined);
+  const supabase = createBrowserClient();
+
+  // Fetch user role from users table
+  useEffect(() => {
+    if (!user) return;
+
+    const fetchUserRole = async () => {
+      const { data, error } = await supabase
+        .from('users')
+        .select('role')
+        .eq('uid', user.id)
+        .single();
+
+      if (data && !error) {
+        setUserRole(data.role as UserRole);
+      }
+    };
+
+    fetchUserRole();
+  }, [user, supabase]);
 
   const getInitials = (name: string) => {
     const names = name.split(' ');
@@ -31,6 +55,23 @@ export function AppSidebar({ user }: { user: User | null }) {
     }
     return names[0].substring(0, 2);
   };
+
+  // Filter nav items based on user role
+  const filterNavItems = () => {
+    return navItems.map(group => ({
+      ...group,
+      items: group.items.filter(item => {
+        // If no roles specified, show to everyone
+        if (!item.roles || item.roles.length === 0) return true;
+        // If user has no role, hide items with role restrictions
+        if (!userRole) return false;
+        // Check if user role is in allowed roles
+        return item.roles.includes(userRole);
+      })
+    })).filter(group => group.items.length > 0); // Remove empty groups
+  };
+
+  const filteredNavItems = filterNavItems();
 
   return (
     <Sidebar collapsible="icon" side="right">
@@ -50,7 +91,7 @@ export function AppSidebar({ user }: { user: User | null }) {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
-          {navItems.map((group, index) => (
+          {filteredNavItems.map((group, index) => (
             <SidebarGroup key={index} className="p-1">
               {group.title && (
                 <SidebarGroupLabel>{group.title}</SidebarGroupLabel>

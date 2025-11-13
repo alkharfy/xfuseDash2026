@@ -38,21 +38,33 @@ export function PageHeader({ title, description, children, showNotifications = t
   }, []);
 
   return (
-    <div className="flex h-auto min-h-16 items-center gap-4 border-b bg-background/95 px-4 py-3 sticky top-0 z-30 backdrop-blur-sm md:px-6">
-      <SidebarTrigger className="shrink-0 lg:hidden" />
-      <div className="flex flex-1 items-center justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-semibold md:text-2xl truncate">{title}</h1>
-          {description && (
-            <p className="text-sm text-muted-foreground truncate">{description}</p>
-          )}
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {children}
-          <div className="flex items-center gap-1">
-            {showNotifications && userId && <NotificationsBell userId={userId} />}
-            <ThemeToggle />
+    <div className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8">
+        {/* اليسار: زر السايدبار + العنوان */}
+        <div className="flex items-center gap-3 min-w-0">
+          <SidebarTrigger className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/60 bg-card/70 shadow-sm md:hidden" />
+
+          <div className="hidden md:flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-md">
+            <span className="text-xs font-bold tracking-tight">XF</span>
           </div>
+
+          <div className="min-w-0 space-y-0.5">
+            <h1 className="text-xl md:text-2xl font-semibold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent truncate">
+              {title}
+            </h1>
+            {description && (
+              <p className="text-xs md:text-sm text-muted-foreground truncate">
+                {description}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* اليمين: الإشعارات + الأكشنز */}
+        <div className="flex items-center gap-2 shrink-0">
+          {showNotifications && userId && <NotificationsBell userId={userId} />}
+          {children}
+          <SidebarTrigger className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/60 bg-card/70 shadow-sm" />
         </div>
       </div>
     </div>

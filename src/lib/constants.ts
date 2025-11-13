@@ -17,7 +17,8 @@ import {
   Presentation,
   Banknote,
   GraduationCap,
-  User
+  User,
+  Sparkles
 } from 'lucide-react';
 
 export const navItems: NavItemGroup[] = [
@@ -25,6 +26,12 @@ export const navItems: NavItemGroup[] = [
     items: [
       { title: 'الرئيسية', href: '/dashboard', icon: LayoutDashboard },
       { title: 'العملاء', href: '/clients', icon: Briefcase },
+    ],
+  },
+  {
+    title: 'الإبداع',
+    items: [
+      { title: 'القسم الإبداعي', href: '/creative', icon: Sparkles, roles: ['admin', 'content', 'creative', 'designer'] },
     ],
   },
   {

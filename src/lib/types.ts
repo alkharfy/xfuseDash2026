@@ -148,6 +148,7 @@ export interface MarketResearchFile {
   category: 'creative' | 'copywriter' | 'media_buyer' | 'manager' | 'client';
   fileSize?: number;
   fileType?: string;
+  notes?: string;
 }
 
 export interface CalendarEntry {
@@ -615,6 +616,7 @@ export type NavItem = {
   label?: string;
   disabled?: boolean;
   badge?: number;
+  roles?: UserRole[];
 };
 
 export type NavItemGroup = {

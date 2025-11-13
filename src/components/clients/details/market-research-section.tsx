@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Client, User } from '@/lib/types';
+import { Client, User, MarketResearchFile } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,18 +18,9 @@ import {
 import { FileText, Upload, Download, Trash2, Eye } from 'lucide-react';
 import { useFileUpload } from '@/hooks/supabase/use-file-upload';
 import { useSupabaseMutation } from '@/hooks/supabase/use-supabase-mutation';
+import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { ar } from 'date-fns/locale';
-
-interface MarketResearchFile {
-  id: string;
-  file_name: string;
-  file_url: string;
-  file_size?: number;
-  uploaded_by?: string;
-  uploaded_at: string;
-  notes?: string;
-}
 
 interface MarketResearchSectionProps {
   client: Client;
@@ -41,6 +32,7 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [notes, setNotes] = useState('');
+  const { toast } = useToast();
 
   const canEdit =
     currentUser.role === 'admin' ||
@@ -67,7 +59,7 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
 
   const { update, isLoading } = useSupabaseMutation({
     table: 'clients',
-    successMessage: 'تم رفع الملفات بنجاح',
+    showToast: false, // سنتعامل مع الرسائل يدوياً
     onSuccess: () => {
       setIsDialogOpen(false);
       setSelectedFiles([]);
@@ -89,62 +81,89 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
     if (selectedFiles.length === 0) return;
 
     try {
-      // Debug: Log currentUser
-      console.log('🔍 currentUser:', currentUser);
-      console.log('🔍 currentUser.id:', currentUser?.id);
-      console.log('🔍 currentUser.uid:', currentUser?.uid);
-      console.log('🔍 typeof currentUser:', typeof currentUser);
-      console.log('🔍 typeof currentUser.id:', typeof currentUser?.id);
+      console.log('🚀 Starting upload process...');
+      console.log('📁 Selected files:', selectedFiles.length);
 
       // Upload all files to Supabase Storage
       const results = await uploadMultiple(selectedFiles);
+      console.log('📤 Upload results:', results);
 
       const newFiles: MarketResearchFile[] = [];
 
       // Process successful uploads
       results.forEach((result, index) => {
         if (result) {
-          // Get user ID safely
-          const userId = typeof currentUser === 'object' && currentUser !== null
-            ? (currentUser.uid || currentUser.id || '')
-            : String(currentUser || '');
-
-          console.log('🔍 Using userId:', userId, 'Type:', typeof userId);
-
           const newFile: MarketResearchFile = {
             id: crypto.randomUUID(),
-            file_name: selectedFiles[index].name,
-            file_url: result.url,
-            file_size: selectedFiles[index].size,
-            uploaded_by: userId || undefined,
-            uploaded_at: new Date().toISOString(),
-            notes,
+            fileName: selectedFiles[index].name,
+            fileUrl: result.url,
+            fileSize: selectedFiles[index].size,
+            uploadedBy: currentUser.uid,
+            uploadedAt: new Date().toISOString(),
+            uploadedByName: currentUser.name,
+            category: 'manager',
+            fileType: selectedFiles[index].type,
+            notes: notes || undefined,
           };
+          console.log('📝 New file object:', newFile);
           newFiles.push(newFile);
         }
       });
 
       if (newFiles.length > 0) {
         const updatedFiles = [...files, ...newFiles];
+        console.log('💾 Current files:', files.length);
+        console.log('💾 Updated files:', updatedFiles.length);
+        console.log('💾 Updating client:', client.id);
 
         // Update client record
-        await update(
-          { market_research_files: updatedFiles },
-          { id: client.id }
-        );
+        const result = await update(client.id, {
+          market_research_files: updatedFiles,
+        });
+
+        console.log('✅ Update result:', result);
+
+        // Show success message
+        toast({
+          title: 'نجح',
+          description: `تم رفع ${newFiles.length} ${newFiles.length === 1 ? 'ملف' : 'ملفات'} بنجاح`,
+        });
+
+        onUpdate?.();
       }
     } catch (error) {
-      console.error('Error uploading files:', error);
+      console.error('❌ Error uploading files:', error);
+      toast({
+        title: 'خطأ',
+        description: 'فشل رفع الملفات',
+        variant: 'destructive',
+      });
     }
   };
 
-  const handleDeleteFile = async (fileId: string) => {
-    const updatedFiles = files.filter((f) => f.id !== fileId);
-    await update(
-      { market_research_files: updatedFiles },
-      { id: client.id }
-    );
-    onUpdate?.();
+  const handleDeleteFile = async (fileId?: string) => {
+    if (!fileId) return;
+
+    try {
+      const updatedFiles = files.filter((f) => f.id !== fileId);
+      await update(client.id, {
+        market_research_files: updatedFiles,
+      });
+
+      toast({
+        title: 'نجح',
+        description: 'تم حذف الملف بنجاح',
+      });
+
+      onUpdate?.();
+    } catch (error) {
+      console.error('❌ Error deleting file:', error);
+      toast({
+        title: 'خطأ',
+        description: 'فشل حذف الملف',
+        variant: 'destructive',
+      });
+    }
   };
 
   return (
@@ -253,13 +272,13 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
                 <div className="flex items-start gap-3 flex-1">
                   <FileText className="h-5 w-5 mt-0.5 text-primary" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{file.file_name}</p>
+                    <p className="text-sm font-medium truncate">{file.fileName}</p>
                     <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                      {file.file_size && (
-                        <span>{(file.file_size / 1024).toFixed(1)} KB</span>
+                      {file.fileSize && (
+                        <span>{(file.fileSize / 1024).toFixed(1)} KB</span>
                       )}
                       <span>
-                        {formatDistanceToNow(new Date(file.uploaded_at), {
+                        {formatDistanceToNow(new Date(file.uploadedAt), {
                           locale: ar,
                           addSuffix: true,
                         })}
@@ -277,7 +296,7 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
                   <Button
                     size="icon"
                     variant="ghost"
-                    onClick={() => window.open(file.file_url, '_blank')}
+                    onClick={() => window.open(file.fileUrl, '_blank')}
                   >
                     <Eye className="h-4 w-4" />
                   </Button>
@@ -286,7 +305,7 @@ export function MarketResearchSection({ client, currentUser, onUpdate }: MarketR
                     variant="ghost"
                     asChild
                   >
-                    <a href={file.file_url} download>
+                    <a href={file.fileUrl} download>
                       <Download className="h-4 w-4" />
                     </a>
                   </Button>

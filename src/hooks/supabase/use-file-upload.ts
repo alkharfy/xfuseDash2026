@@ -81,21 +81,45 @@ export function useFileUpload(
 
     // Check file type
     if (options.allowedTypes && !options.allowedTypes.includes(file.type)) {
-      const error = new Error(
-        `نوع الملف غير مدعوم. الأنواع المسموحة: ${options.allowedTypes.join(', ')}`
-      );
-      setError(error);
-      if (showToast) {
-        toast({
-          title: 'خطأ',
-          description: error.message,
-          variant: 'destructive',
+      // Get file extension as fallback
+      const fileExt = file.name.split('.').pop()?.toLowerCase();
+      const allowedExts = [
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+        'png', 'jpg', 'jpeg', 'webp', 'gif'
+      ];
+
+      // Check if file extension is allowed even if MIME type is not recognized
+      if (!fileExt || !allowedExts.includes(fileExt)) {
+        const error = new Error(
+          `نوع الملف غير مدعوم (${file.type}). الملف: ${file.name}`
+        );
+        setError(error);
+        console.error('❌ File validation failed:', {
+          fileName: file.name,
+          fileType: file.type,
+          fileSize: file.size,
+          allowedTypes: options.allowedTypes
         });
+        if (showToast) {
+          toast({
+            title: 'خطأ في نوع الملف',
+            description: 'يُرجى رفع ملفات PDF أو Word أو Excel أو PowerPoint أو صور فقط',
+            variant: 'destructive',
+          });
+        }
+        if (options.onError) {
+          options.onError(error);
+        }
+        return false;
       }
-      if (options.onError) {
-        options.onError(error);
-      }
-      return false;
+
+      // Log warning but allow if extension is valid
+      console.warn('⚠️ File MIME type not in allowed list but extension is valid:', {
+        fileName: file.name,
+        fileType: file.type,
+        fileExt,
+        willProceed: true
+      });
     }
 
     return true;
@@ -130,6 +154,14 @@ export function useFileUpload(
         });
       }, 100);
 
+      console.log('📤 Uploading file:', {
+        bucket: options.bucket,
+        filePath,
+        fileName: file.name,
+        fileType: file.type,
+        fileSize: `${(file.size / 1024 / 1024).toFixed(2)} MB`
+      });
+
       const { data, error: uploadError } = await supabase.storage
         .from(options.bucket)
         .upload(filePath, file, {
@@ -140,7 +172,24 @@ export function useFileUpload(
       clearInterval(progressInterval);
       setProgress(100);
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        console.error('❌ Supabase upload error:', {
+          message: uploadError.message,
+          statusCode: uploadError.statusCode,
+          error: uploadError,
+          file: {
+            name: file.name,
+            type: file.type,
+            size: file.size
+          }
+        });
+        throw uploadError;
+      }
+
+      console.log('✅ Upload successful:', {
+        path: filePath,
+        fileName: file.name
+      });
 
       // Get public URL
       const {
