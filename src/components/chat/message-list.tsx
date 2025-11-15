@@ -19,7 +19,7 @@ interface Message {
   users: {
     id: string;
     name: string;
-    avatar_url?: string;
+    photo_url?: string;
   };
 }
 
@@ -125,7 +125,7 @@ export function MessageList({ messages, currentUserId }: MessageListProps) {
                 {showAvatar ? (
                   <Avatar className="h-8 w-8">
                     <AvatarImage
-                      src={message.users.avatar_url}
+                      src={message.users.photo_url}
                       alt={message.users.name}
                     />
                     <AvatarFallback>

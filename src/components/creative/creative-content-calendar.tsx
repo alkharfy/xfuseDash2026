@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,12 +10,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ChevronLeft, ChevronRight, Plus, Settings2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Settings2, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Client, User as CustomUser } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 import { AddIdeaDialog } from './add-idea-dialog';
 import { ClientDetailsSheet } from './client-details-sheet';
+import { createBrowserClient } from '@/lib/supabase/client';
 
 interface CreativeContentCalendarProps {
   clients: Client[];
@@ -31,6 +32,7 @@ interface CalendarEntry {
   status: string;
   clientId: string;
   clientName: string;
+  [key: string]: any;
 }
 
 export function CreativeContentCalendar({
@@ -45,29 +47,56 @@ export function CreativeContentCalendar({
   const [selectedClientForDetails, setSelectedClientForDetails] = useState<Client | null>(null);
   const [selectedEntryForEdit, setSelectedEntryForEdit] = useState<CalendarEntry | null>(null);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const [creativeIdeas, setCreativeIdeas] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Extract calendar entries from all clients
+  // Fetch creative ideas from database
+  useEffect(() => {
+    const fetchCreativeIdeas = async () => {
+      try {
+        setIsLoading(true);
+        const supabase = createBrowserClient();
+
+        const { data, error } = await supabase
+          .from('creative_ideas')
+          .select('*')
+          .order('date', { ascending: true });
+
+        if (error) throw error;
+        setCreativeIdeas(data || []);
+      } catch (error) {
+        console.error('Error fetching creative ideas:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchCreativeIdeas();
+  }, []);
+
+  // Extract calendar entries from creative_ideas table
   const allEntries = useMemo(() => {
     const entries: CalendarEntry[] = [];
 
-    clients.forEach(client => {
-      if (client.content_calendar && Array.isArray(client.content_calendar)) {
-        client.content_calendar.forEach((entry: any) => {
-          entries.push({
-            id: entry.id || '',
-            date: entry.date || '',
-            title: entry.title || entry.idea || '',
-            platform: entry.platform || '',
-            status: entry.approvalStatus || 'draft',
-            clientId: client.id,
-            clientName: client.name,
-          });
+    creativeIdeas.forEach(idea => {
+      const client = clients.find(c => c.id === idea.client_id);
+      if (client) {
+        entries.push({
+          id: idea.id,
+          date: idea.date,
+          title: idea.title,
+          platform: idea.platform,
+          status: idea.approval_status || 'draft',
+          clientId: idea.client_id,
+          clientName: client.name,
+          // Include all other fields for editing
+          ...idea,
         });
       }
     });
 
     return entries;
-  }, [clients]);
+  }, [creativeIdeas, clients]);
 
   // Filter entries by selected client
   const filteredEntries = useMemo(() => {
@@ -114,7 +143,11 @@ export function CreativeContentCalendar({
 
   // Get entries for a specific date
   const getEntriesForDate = (date: Date) => {
-    const dateStr = date.toISOString().split('T')[0];
+    // Fix timezone issue - use local date parts
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const dateStr = `${year}-${month}-${day}`;
     return filteredEntries.filter(entry => entry.date === dateStr);
   };
 
@@ -148,6 +181,56 @@ export function CreativeContentCalendar({
       setSelectedEntryForEdit(entry);
       setSelectedDate(new Date(entry.date));
       setIsAddIdeaDialogOpen(true);
+    }
+  };
+
+  const handleDialogClose = (open: boolean) => {
+    setIsAddIdeaDialogOpen(open);
+
+    // Refresh data when dialog closes after successful submission
+    if (!open) {
+      const fetchCreativeIdeas = async () => {
+        try {
+          const supabase = createBrowserClient();
+          const { data, error } = await supabase
+            .from('creative_ideas')
+            .select('*')
+            .order('date', { ascending: true });
+
+          if (error) throw error;
+          setCreativeIdeas(data || []);
+        } catch (error) {
+          console.error('Error fetching creative ideas:', error);
+        }
+      };
+
+      fetchCreativeIdeas();
+    }
+  };
+
+  const handleDeleteEntry = async (e: React.MouseEvent, entry: CalendarEntry) => {
+    e.stopPropagation(); // منع فتح dialog
+
+    if (!confirm(`هل أنت متأكد من حذف الفكرة "${entry.title}"؟`)) {
+      return;
+    }
+
+    try {
+      const supabase = createBrowserClient();
+
+      // حذف الفكرة من جدول creative_ideas
+      const { error } = await supabase
+        .from('creative_ideas')
+        .delete()
+        .eq('id', entry.id);
+
+      if (error) throw error;
+
+      // تحديث الحالة المحلية
+      setCreativeIdeas(prev => prev.filter(idea => idea.id !== entry.id));
+    } catch (error) {
+      console.error('Error deleting entry:', error);
+      alert('حدث خطأ أثناء حذف الفكرة');
     }
   };
 
@@ -283,17 +366,28 @@ export function CreativeContentCalendar({
                   {entries.slice(0, 3).map(entry => (
                     <div
                       key={entry.id}
-                      onClick={(e) => handleEntryClick(e, entry)}
                       className={cn(
-                        'text-xs p-1.5 rounded cursor-pointer hover:opacity-80 transition-opacity',
+                        'text-xs p-1.5 rounded relative group',
                         entry.status === 'approved' && 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
                         entry.status === 'pending' && 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300',
                         entry.status === 'draft' && 'bg-gray-100 dark:bg-gray-800/50 text-gray-800 dark:text-gray-300'
                       )}
-                      title={`${entry.clientName} - ${entry.title} (انقر للتعديل)`}
                     >
-                      <div className="font-semibold truncate">{entry.clientName}</div>
-                      <div className="truncate opacity-90">{entry.title}</div>
+                      <div
+                        onClick={(e) => handleEntryClick(e, entry)}
+                        className="cursor-pointer hover:opacity-80 transition-opacity pr-6"
+                        title={`${entry.clientName} - ${entry.title} (انقر للتعديل)`}
+                      >
+                        <div className="font-semibold truncate">{entry.clientName}</div>
+                        <div className="truncate opacity-90">{entry.title}</div>
+                      </div>
+                      <button
+                        onClick={(e) => handleDeleteEntry(e, entry)}
+                        className="absolute left-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity p-0.5 hover:bg-red-500 hover:text-white rounded"
+                        title="حذف الفكرة"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
                     </div>
                   ))}
                   {entries.length > 3 && (
@@ -327,7 +421,7 @@ export function CreativeContentCalendar({
       {/* Add/Edit Idea Dialog */}
       <AddIdeaDialog
         open={isAddIdeaDialogOpen}
-        onOpenChange={setIsAddIdeaDialogOpen}
+        onOpenChange={handleDialogClose}
         selectedDate={selectedDate}
         clients={clients}
         users={users}

@@ -20,7 +20,7 @@ interface Participant {
   users: {
     id: string;
     name: string;
-    avatar_url?: string;
+    photo_url?: string;
   };
 }
 
@@ -67,7 +67,7 @@ export function ConversationList({
       const otherParticipant = conversation.conversation_participants.find(
         (p) => p.user_id !== currentUserId
       );
-      return otherParticipant?.users.avatar_url;
+      return otherParticipant?.users.photo_url;
     }
     return undefined;
   };

@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Activity, Users, DollarSign, Target, CheckCircle, Clock, TrendingUp } from 'lucide-react';
+import { Users, Clock, TrendingUp, Activity } from 'lucide-react';
 import { createServerClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { PROFIT_SHARES } from '@/lib/types';
@@ -7,6 +7,8 @@ import type { User } from '@/lib/types';
 import { PageHeader } from '@/components/layout/page-header';
 import { DashboardCharts } from './dashboard-client';
 import { DashboardHero } from '@/components/dashboard/dashboard-hero';
+import { StatsGrid } from '@/components/dashboard/stats-grid';
+import { ActivityMarquee } from '@/components/dashboard/activity-marquee';
 
 type DashboardStats = {
   profitShare: string;
@@ -170,83 +172,38 @@ export default async function DashboardPage() {
   const getStatsCards = () => {
     if (user.role === 'admin' || user.role === 'moderator' || user.role === 'team_leader') {
       return [
-        { title: 'عملاء اليوم', value: stats.todayClients?.toString() || '0', icon: Users, color: 'text-sky-500' },
-        { title: 'العملاء النشطون', value: stats.activeClients?.toString() || '0', icon: Activity, color: 'text-emerald-500' },
-        { title: 'قيد المراجعة', value: stats.underReview?.toString() || '0', icon: Target, color: 'text-amber-500' },
-        { title: 'حصة الأرباح', value: `${stats.profitShare} ج.م`, icon: DollarSign, color: 'text-rose-500' },
+        { title: 'عملاء اليوم', value: stats.todayClients?.toString() || '0', icon: 'Users', color: 'text-sky-500' },
+        { title: 'العملاء النشطون', value: stats.activeClients?.toString() || '0', icon: 'Activity', color: 'text-emerald-500' },
+        { title: 'قيد المراجعة', value: stats.underReview?.toString() || '0', icon: 'Target', color: 'text-amber-500' },
+        { title: 'حصة الأرباح', value: `${stats.profitShare} ج.م`, icon: 'DollarSign', color: 'text-rose-500' },
       ];
     } else if (user.role === 'pr') {
       return [
-        { title: 'مهام اليوم', value: stats.todayTasks?.toString() || '0', icon: Clock, color: 'text-sky-500' },
-        { title: 'عملاء معتمدون', value: stats.approved?.toString() || '0', icon: CheckCircle, color: 'text-emerald-500' },
-        { title: 'إجمالي العملاء', value: stats.myClients?.toString() || '0', icon: Users, color: 'text-purple-500' },
-        { title: 'حصة الأرباح', value: `${stats.profitShare} ج.م`, icon: DollarSign, color: 'text-rose-500' },
+        { title: 'مهام اليوم', value: stats.todayTasks?.toString() || '0', icon: 'Clock', color: 'text-sky-500' },
+        { title: 'عملاء معتمدون', value: stats.approved?.toString() || '0', icon: 'CheckCircle', color: 'text-emerald-500' },
+        { title: 'إجمالي العملاء', value: stats.myClients?.toString() || '0', icon: 'Users', color: 'text-purple-500' },
+        { title: 'حصة الأرباح', value: `${stats.profitShare} ج.م`, icon: 'DollarSign', color: 'text-rose-500' },
       ];
     } else {
       // Creative/Content/Researcher
       return [
-        { title: 'مهام معلقة', value: stats.pendingTasks?.toString() || '0', icon: Clock, color: 'text-amber-500' },
-        { title: 'مهام مكتملة', value: stats.completedTasks?.toString() || '0', icon: CheckCircle, color: 'text-emerald-500' },
-        { title: 'إجمالي المهام', value: stats.totalTasks?.toString() || '0', icon: TrendingUp, color: 'text-purple-500' },
-        { title: 'حصة الأرباح', value: `${stats.profitShare} ج.م`, icon: DollarSign, color: 'text-rose-500' },
+        { title: 'مهام معلقة', value: stats.pendingTasks?.toString() || '0', icon: 'Clock', color: 'text-amber-500' },
+        { title: 'مهام مكتملة', value: stats.completedTasks?.toString() || '0', icon: 'CheckCircle', color: 'text-emerald-500' },
+        { title: 'إجمالي المهام', value: stats.totalTasks?.toString() || '0', icon: 'TrendingUp', color: 'text-purple-500' },
+        { title: 'حصة الأرباح', value: `${stats.profitShare} ج.م`, icon: 'DollarSign', color: 'text-rose-500' },
       ];
     }
   };
 
   const statsCards = getStatsCards();
 
-  const roleLabels: Record<string, string> = {
-    'admin': 'مدير النظام',
-    'moderator': 'مشرف',
-    'pr': 'علاقات عامة',
-    'creative': 'مبدع',
-    'designer': 'مصمم',
-    'content': 'كاتب محتوى',
-    'market_researcher': 'باحث تسويق',
-    'media_buyer': 'مشتري إعلانات',
-    'team_leader': 'قائد فريق',
-  };
-
-  const roleLabel = roleLabels[user.role] || '';
-
   return (
-    <div className="flex flex-col h-full">
-      <PageHeader
-        title={`مرحباً، ${user.name}`}
-        description={roleLabel}
-      />
-      
-      <div className="flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
-        <DashboardHero />
-        {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {statsCards.map((stat) => (
-            <Card
-              key={stat.title}
-              className="relative overflow-hidden border border-border/70 bg-card/80 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5"
-            >
-              <div className="pointer-events-none absolute inset-x-0 -top-10 h-24 bg-gradient-to-br from-primary/15 via-accent/10 to-transparent" />
-
-              <CardHeader className="relative flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-xs font-medium text-muted-foreground">
-                  {stat.title}
-                </CardTitle>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
-                  <stat.icon className={`h-5 w-5 ${stat.color}`} />
-                </div>
-              </CardHeader>
-
-              <CardContent className="relative">
-                <div className="text-2xl font-semibold tracking-tight">
-                  {stat.value}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Charts Section */}
-        <div className="grid gap-4">
+    <div className="space-y-6 p-4 md:p-8">
+      <DashboardHero />
+      <StatsGrid stats={statsCards} />
+      <ActivityMarquee />
+      {/* Rest of the dashboard content */}
+      <div className="grid gap-4">
           <DashboardCharts />
         </div>
 
@@ -377,7 +334,6 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
         </div>
-      </div>
     </div>
   );
 }

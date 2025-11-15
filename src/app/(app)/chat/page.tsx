@@ -43,7 +43,7 @@ interface Message {
   users: {
     id: string;
     name: string;
-    avatar_url?: string;
+    photo_url?: string;
   };
 }
 
@@ -52,7 +52,7 @@ interface Participant {
   users: {
     id: string;
     name: string;
-    avatar_url?: string;
+    photo_url?: string;
   };
 }
 
@@ -96,7 +96,21 @@ export default function ChatPage() {
     getUser();
   }, []);
 
-  // Fetch conversations
+  // Fetch user's conversation participations first
+  const { data: userParticipations } = useSupabaseQuery<{ conversation_id: string }>({
+    table: 'conversation_participants',
+    select: 'conversation_id',
+    filters: currentUser
+      ? [{ column: 'user_id', operator: 'eq', value: currentUser.id }]
+      : undefined,
+    enabled: !!currentUser,
+  });
+
+  // Get conversation IDs from participations
+  const conversationIds = userParticipations?.map((p) => p.conversation_id) || [];
+
+  // Fetch conversations (only if user has participations)
+  const shouldFetchConversations = !!currentUser && userParticipations !== null && conversationIds.length > 0;
   const { data: conversations, refetch: refetchConversations } = useSupabaseQuery<Conversation>({
     table: 'conversations',
     select: `
@@ -109,25 +123,17 @@ export default function ChatPage() {
         file_name,
         created_at,
         sender_id,
-        users:sender_id(id, name, avatar_url)
+        users:sender_id(id, name, photo_url)
       ),
       conversation_participants(
         user_id,
-        users:user_id(id, name, avatar_url)
+        users:user_id(id, name, photo_url)
       )
     `,
     order: { column: 'updated_at', ascending: false },
     realtime: true,
-    filters: currentUser
-      ? [
-          {
-            column: 'id',
-            operator: 'in',
-            value: `(SELECT conversation_id FROM conversation_participants WHERE user_id = '${currentUser.id}')`,
-          },
-        ]
-      : [],
-    enabled: !!currentUser,
+    filters: [{ column: 'id', operator: 'in', value: conversationIds }],
+    enabled: shouldFetchConversations,
   });
 
   // Fetch messages for selected conversation
@@ -135,11 +141,11 @@ export default function ChatPage() {
     table: 'messages',
     select: `
       *,
-      users:sender_id(id, name, avatar_url)
+      users:sender_id(id, name, photo_url)
     `,
     filters: selectedConversationId
       ? [{ column: 'conversation_id', operator: 'eq', value: selectedConversationId }]
-      : [],
+      : undefined,
     order: { column: 'created_at', ascending: true },
     realtime: true,
     enabled: !!selectedConversationId,
@@ -148,10 +154,10 @@ export default function ChatPage() {
   // Fetch all users for creating conversations
   const { data: allUsers } = useSupabaseQuery<User>({
     table: 'users',
-    select: 'id, name, avatar_url, role',
+    select: 'id, name, photo_url, role',
     filters: currentUser
       ? [{ column: 'id', operator: 'neq', value: currentUser.id }]
-      : [],
+      : undefined,
     enabled: !!currentUser,
   });
 
@@ -264,7 +270,7 @@ export default function ChatPage() {
       title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       participants.toLowerCase().includes(searchQuery.toLowerCase())
     );
-  });
+  }) || [];
 
   if (!currentUser) {
     return (

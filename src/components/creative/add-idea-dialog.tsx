@@ -35,7 +35,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Loader2 } from 'lucide-react';
+import { CalendarIcon, Loader2, Sparkles, Download, ImageIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -43,6 +43,7 @@ import type { Client, User as CustomUser } from '@/lib/types';
 import type { User } from '@supabase/supabase-js';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
+import Image from 'next/image';
 
 // Form Schema
 const ideaFormSchema = z.object({
@@ -136,6 +137,12 @@ export function AddIdeaDialog({
   editingClient
 }: AddIdeaDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const [generatedPrompt, setGeneratedPrompt] = useState('');
+  const [promptProvider, setPromptProvider] = useState<'gemini-api' | 'gemini-backup' | 'openrouter-llama' | 'openrouter-deepseek' | 'openrouter-mistral' | 'openrouter-qwen'>('openrouter-llama');
+  const [selectedModel, setSelectedModel] = useState<'gemini' | 'flux-dev' | 'flux-schnell' | 'sdxl' | 'sd-3' | 'qwen-image'>('flux-dev');
+  const [generatedImages, setGeneratedImages] = useState<Array<{url: string; model: string; generated_at: string; prompt?: string; provider?: string}>>([]);
   const supabase = createBrowserClient();
   const router = useRouter();
   const isEditing = !!editingEntry;
@@ -143,14 +150,48 @@ export function AddIdeaDialog({
   const form = useForm<IdeaFormValues>({
     resolver: zodResolver(ideaFormSchema),
     defaultValues: {
+      clientId: '',
       date: selectedDate || new Date(),
-      approvalStatus: 'draft',
+      title: '',
+      platform: '',
+      contentType: '',
+      postGoal: '',
+      contentPillar: '',
+      language: '',
+      campaign: '',
+      targetAudience: '',
+      caption: '',
+      cta: '',
+      hashtags: '',
+      designNotes: '',
+      referenceUrl: '',
       hasLogo: false,
       hasBrandGuide: false,
       hasRawImages: false,
       hasProductLibrary: false,
+      aspectRatio: '',
+      videoDuration: '',
+      exportSettings: '',
       hasSubtitles: false,
+      writerId: '',
+      designerId: '',
+      approvalStatus: 'draft',
+      publishMethod: '',
+      schedulingTool: '',
+      postUrl: '',
       hasBoost: false,
+      utmParameters: '',
+      reach: '',
+      impressions: '',
+      likes: '',
+      comments: '',
+      shares: '',
+      saves: '',
+      ctr: '',
+      cpc: '',
+      cpl: '',
+      roas: '',
+      performanceNotes: '',
     },
   });
 
@@ -158,38 +199,39 @@ export function AddIdeaDialog({
   useEffect(() => {
     if (open && editingEntry && editingClient) {
       // تحميل جميع بيانات الفكرة للتعديل
+      // Convert from snake_case (database) to camelCase (form)
       form.reset({
         clientId: editingClient.id,
         date: new Date(editingEntry.date),
         title: editingEntry.title || '',
         platform: editingEntry.platform || '',
-        contentType: editingEntry.contentType || '',
-        postGoal: editingEntry.postGoal || '',
-        contentPillar: editingEntry.contentPillar || '',
+        contentType: editingEntry.content_type || editingEntry.contentType || '',
+        postGoal: editingEntry.post_goal || editingEntry.postGoal || '',
+        contentPillar: editingEntry.content_pillar || editingEntry.contentPillar || '',
         language: editingEntry.language || '',
         campaign: editingEntry.campaign || '',
-        targetAudience: editingEntry.targetAudience || '',
+        targetAudience: editingEntry.target_audience || editingEntry.targetAudience || '',
         caption: editingEntry.caption || '',
         cta: editingEntry.cta || '',
         hashtags: editingEntry.hashtags || '',
-        designNotes: editingEntry.designNotes || '',
-        referenceUrl: editingEntry.referenceUrl || '',
-        hasLogo: editingEntry.hasLogo || false,
-        hasBrandGuide: editingEntry.hasBrandGuide || false,
-        hasRawImages: editingEntry.hasRawImages || false,
-        hasProductLibrary: editingEntry.hasProductLibrary || false,
-        aspectRatio: editingEntry.aspectRatio || '',
-        videoDuration: editingEntry.videoDuration || '',
-        exportSettings: editingEntry.exportSettings || '',
-        hasSubtitles: editingEntry.hasSubtitles || false,
-        writerId: editingEntry.writerId || '',
-        designerId: editingEntry.designerId || '',
-        approvalStatus: editingEntry.approvalStatus || 'draft',
-        publishMethod: editingEntry.publishMethod || '',
-        schedulingTool: editingEntry.schedulingTool || '',
-        postUrl: editingEntry.postUrl || '',
-        hasBoost: editingEntry.hasBoost || false,
-        utmParameters: editingEntry.utmParameters || '',
+        designNotes: editingEntry.design_notes || editingEntry.designNotes || '',
+        referenceUrl: editingEntry.reference_url || editingEntry.referenceUrl || '',
+        hasLogo: editingEntry.has_logo || editingEntry.hasLogo || false,
+        hasBrandGuide: editingEntry.has_brand_guide || editingEntry.hasBrandGuide || false,
+        hasRawImages: editingEntry.has_raw_images || editingEntry.hasRawImages || false,
+        hasProductLibrary: editingEntry.has_product_library || editingEntry.hasProductLibrary || false,
+        aspectRatio: editingEntry.aspect_ratio || editingEntry.aspectRatio || '',
+        videoDuration: editingEntry.video_duration || editingEntry.videoDuration || '',
+        exportSettings: editingEntry.export_settings || editingEntry.exportSettings || '',
+        hasSubtitles: editingEntry.has_subtitles || editingEntry.hasSubtitles || false,
+        writerId: editingEntry.writer_id || editingEntry.writerId || '',
+        designerId: editingEntry.designer_id || editingEntry.designerId || '',
+        approvalStatus: editingEntry.approval_status || editingEntry.approvalStatus || 'draft',
+        publishMethod: editingEntry.publish_method || editingEntry.publishMethod || '',
+        schedulingTool: editingEntry.scheduling_tool || editingEntry.schedulingTool || '',
+        postUrl: editingEntry.post_url || editingEntry.postUrl || '',
+        hasBoost: editingEntry.has_boost || editingEntry.hasBoost || false,
+        utmParameters: editingEntry.utm_parameters || editingEntry.utmParameters || '',
         reach: editingEntry.reach || '',
         impressions: editingEntry.impressions || '',
         likes: editingEntry.likes || '',
@@ -200,35 +242,203 @@ export function AddIdeaDialog({
         cpc: editingEntry.cpc || '',
         cpl: editingEntry.cpl || '',
         roas: editingEntry.roas || '',
-        performanceNotes: editingEntry.performanceNotes || '',
+        performanceNotes: editingEntry.performance_notes || editingEntry.performanceNotes || '',
       });
+
+      // تحميل الصور والبرومبتات المحفوظة
+      if (editingEntry.generated_images && Array.isArray(editingEntry.generated_images)) {
+        setGeneratedImages(editingEntry.generated_images);
+        // تحميل آخر برومبت محفوظ
+        const lastImageWithPrompt = [...editingEntry.generated_images].reverse().find((img: any) => img.prompt);
+        if (lastImageWithPrompt) {
+          setGeneratedPrompt(lastImageWithPrompt.prompt);
+        }
+      } else {
+        setGeneratedImages([]);
+        setGeneratedPrompt('');
+      }
     } else if (open && !editingEntry) {
       // إعادة تعيين النموذج لإضافة فكرة جديدة
       form.reset({
+        clientId: '',
         date: selectedDate || new Date(),
-        approvalStatus: 'draft',
+        title: '',
+        platform: '',
+        contentType: '',
+        postGoal: '',
+        contentPillar: '',
+        language: '',
+        campaign: '',
+        targetAudience: '',
+        caption: '',
+        cta: '',
+        hashtags: '',
+        designNotes: '',
+        referenceUrl: '',
         hasLogo: false,
         hasBrandGuide: false,
         hasRawImages: false,
         hasProductLibrary: false,
+        aspectRatio: '',
+        videoDuration: '',
+        exportSettings: '',
         hasSubtitles: false,
+        writerId: '',
+        designerId: '',
+        approvalStatus: 'draft',
+        publishMethod: '',
+        schedulingTool: '',
+        postUrl: '',
         hasBoost: false,
+        utmParameters: '',
+        reach: '',
+        impressions: '',
+        likes: '',
+        comments: '',
+        shares: '',
+        saves: '',
+        ctr: '',
+        cpc: '',
+        cpl: '',
+        roas: '',
+        performanceNotes: '',
       });
+      setGeneratedImages([]);
+      setGeneratedPrompt('');
     }
   }, [open, editingEntry, editingClient, selectedDate, form]);
+
+  // Generate AI prompt from form data
+  const handleGeneratePrompt = async () => {
+    try {
+      setIsGeneratingPrompt(true);
+      const values = form.getValues();
+
+      const response = await fetch('/api/generate-prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: values.title,
+          caption: values.caption,
+          designNotes: values.designNotes,
+          platform: values.platform,
+          contentType: values.contentType,
+          postGoal: values.postGoal,
+          contentPillar: values.contentPillar,
+          language: values.language,
+          targetAudience: values.targetAudience,
+          aspectRatio: values.aspectRatio,
+          provider: promptProvider,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setGeneratedPrompt(data.prompt);
+        toast.success('تم توليد البرومبت بنجاح');
+      } else {
+        throw new Error(data.error);
+      }
+    } catch (error: any) {
+      console.error('Error generating prompt:', error);
+      toast.error(error.message || 'فشل في توليد البرومبت');
+    } finally {
+      setIsGeneratingPrompt(false);
+    }
+  };
+
+  // Generate image using selected model
+  const handleGenerateImage = async () => {
+    if (!generatedPrompt) {
+      toast.error('يجب توليد البرومبت أولاً');
+      return;
+    }
+
+    try {
+      setIsGeneratingImage(true);
+
+      // Select appropriate endpoint based on model
+      let endpoint = '/api/generate-image-hf'; // default
+
+      if (selectedModel === 'gemini') {
+        endpoint = '/api/generate-image-gemini';
+      } else if (selectedModel === 'qwen-image') {
+        endpoint = '/api/generate-image-qwen';
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: generatedPrompt,
+          model: selectedModel,
+          ideaId: editingEntry?.id,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        const newImage = {
+          url: data.imageUrl,
+          model: data.model,
+          generated_at: new Date().toISOString(),
+          prompt: generatedPrompt,
+          provider: promptProvider,
+        };
+        setGeneratedImages(prev => [...prev, newImage]);
+        toast.success('تم توليد الصورة بنجاح');
+      } else {
+        throw new Error(data.error);
+      }
+    } catch (error: any) {
+      console.error('Error generating image:', error);
+      toast.error(error.message || 'فشل في توليد الصورة');
+    } finally {
+      setIsGeneratingImage(false);
+    }
+  };
+
+  // Download image
+  const handleDownloadImage = async (imageUrl: string, index: number) => {
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `generated-image-${index + 1}.png`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success('تم تحميل الصورة');
+    } catch (error) {
+      console.error('Error downloading image:', error);
+      toast.error('فشل في تحميل الصورة');
+    }
+  };
 
   const onSubmit = async (values: IdeaFormValues) => {
     try {
       setIsSubmitting(true);
 
-      // Get the selected client
-      const client = clients.find(c => c.id === values.clientId);
-      if (!client) {
-        toast.error('العميل غير موجود');
+      // Get the actual user ID from users table based on auth UID
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('uid', currentUser.id)
+        .single();
+
+      if (userError || !userData) {
+        toast.error('خطأ في تحديد المستخدم');
         return;
       }
 
-      // Prepare entry data
+      const actualUserId = userData.id;
+
+      // Prepare entry data with snake_case for database
       // Fix timezone issue - use local date parts
       const localDate = new Date(values.date);
       const year = localDate.getFullYear();
@@ -237,84 +447,79 @@ export function AddIdeaDialog({
       const dateString = `${year}-${month}-${day}`;
 
       const entryData = {
-        id: isEditing ? editingEntry!.id : crypto.randomUUID(),
+        client_id: values.clientId,
         date: dateString,
         title: values.title,
         platform: values.platform,
-        contentType: values.contentType,
-        postGoal: values.postGoal,
-        contentPillar: values.contentPillar,
+        content_type: values.contentType,
+        post_goal: values.postGoal,
+        content_pillar: values.contentPillar,
         language: values.language,
-        campaign: values.campaign,
-        targetAudience: values.targetAudience,
-        caption: values.caption,
-        cta: values.cta,
-        hashtags: values.hashtags,
-        designNotes: values.designNotes,
-        referenceUrl: values.referenceUrl,
-        hasLogo: values.hasLogo,
-        hasBrandGuide: values.hasBrandGuide,
-        hasRawImages: values.hasRawImages,
-        hasProductLibrary: values.hasProductLibrary,
-        aspectRatio: values.aspectRatio,
-        videoDuration: values.videoDuration,
-        exportSettings: values.exportSettings,
-        hasSubtitles: values.hasSubtitles,
-        writerId: values.writerId,
-        designerId: values.designerId,
-        approvalStatus: values.approvalStatus,
-        publishMethod: values.publishMethod,
-        schedulingTool: values.schedulingTool,
-        postUrl: values.postUrl,
-        hasBoost: values.hasBoost,
-        utmParameters: values.utmParameters,
-        reach: values.reach,
-        impressions: values.impressions,
-        likes: values.likes,
-        comments: values.comments,
-        shares: values.shares,
-        saves: values.saves,
-        ctr: values.ctr,
-        cpc: values.cpc,
-        cpl: values.cpl,
-        roas: values.roas,
-        performanceNotes: values.performanceNotes,
-        createdAt: isEditing ? editingEntry!.createdAt : new Date().toISOString(),
-        createdBy: isEditing ? editingEntry!.createdBy : currentUser.id,
-        updatedAt: new Date().toISOString(),
-        updatedBy: currentUser.id,
+        campaign: values.campaign || null,
+        target_audience: values.targetAudience || null,
+        caption: values.caption || null,
+        cta: values.cta || null,
+        hashtags: values.hashtags || null,
+        design_notes: values.designNotes || null,
+        reference_url: values.referenceUrl || null,
+        has_logo: values.hasLogo,
+        has_brand_guide: values.hasBrandGuide,
+        has_raw_images: values.hasRawImages,
+        has_product_library: values.hasProductLibrary,
+        aspect_ratio: values.aspectRatio || null,
+        video_duration: values.videoDuration || null,
+        export_settings: values.exportSettings || null,
+        has_subtitles: values.hasSubtitles,
+        writer_id: values.writerId || null,
+        designer_id: values.designerId || null,
+        approval_status: values.approvalStatus,
+        publish_method: values.publishMethod || null,
+        scheduling_tool: values.schedulingTool || null,
+        post_url: values.postUrl || null,
+        has_boost: values.hasBoost,
+        utm_parameters: values.utmParameters || null,
+        reach: values.reach || null,
+        impressions: values.impressions || null,
+        likes: values.likes || null,
+        comments: values.comments || null,
+        shares: values.shares || null,
+        saves: values.saves || null,
+        ctr: values.ctr || null,
+        cpc: values.cpc || null,
+        cpl: values.cpl || null,
+        roas: values.roas || null,
+        performance_notes: values.performanceNotes || null,
+        generated_images: generatedImages.length > 0 ? generatedImages : null,
+        updated_by: actualUserId,
       };
 
-      // Get existing calendar or initialize
-      const currentCalendar = client.content_calendar || [];
+      if (isEditing && editingEntry) {
+        // Update existing idea
+        const { error } = await supabase
+          .from('creative_ideas')
+          .update(entryData)
+          .eq('id', editingEntry.id);
 
-      let updatedCalendar;
-      if (isEditing) {
-        // تحديث الفكرة الموجودة
-        updatedCalendar = currentCalendar.map((entry: any) =>
-          entry.id === editingEntry!.id ? entryData : entry
-        );
+        if (error) throw error;
       } else {
-        // إضافة فكرة جديدة
-        updatedCalendar = [...currentCalendar, entryData];
+        // Insert new idea
+        const { error } = await supabase
+          .from('creative_ideas')
+          .insert({
+            ...entryData,
+            created_by: actualUserId,
+          });
+
+        if (error) throw error;
       }
-
-      // Update client in database
-      const { error } = await supabase
-        .from('clients')
-        .update({ content_calendar: updatedCalendar })
-        .eq('id', values.clientId);
-
-      if (error) throw error;
 
       toast.success(isEditing ? 'تم تحديث الفكرة بنجاح' : 'تم إضافة الفكرة بنجاح');
 
-      // Refresh the page data
-      router.refresh();
-
-      // Close dialog and reset form
+      // Close dialog and refresh
       onOpenChange(false);
-      form.reset();
+
+      // Refresh router to get updated data
+      router.refresh();
 
     } catch (error: any) {
       console.error('Error adding idea:', error);
@@ -343,13 +548,17 @@ export function AddIdeaDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <Tabs defaultValue="planning" className="w-full">
-              <TabsList className="grid w-full grid-cols-6">
+              <TabsList className="grid w-full grid-cols-7">
                 <TabsTrigger value="planning">التخطيط</TabsTrigger>
                 <TabsTrigger value="creative">الإبداع</TabsTrigger>
                 <TabsTrigger value="technical">التقني</TabsTrigger>
                 <TabsTrigger value="workflow">العمل</TabsTrigger>
                 <TabsTrigger value="publishing">النشر</TabsTrigger>
                 <TabsTrigger value="performance">الأداء</TabsTrigger>
+                <TabsTrigger value="ai-image">
+                  <Sparkles className="ml-1 h-4 w-4" />
+                  اصنع صورة
+                </TabsTrigger>
               </TabsList>
 
               {/* Tab 1: التخطيط والمعلومات الأساسية */}
@@ -362,7 +571,7 @@ export function AddIdeaDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>العميل *</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="اختر العميل..." />
@@ -442,7 +651,10 @@ export function AddIdeaDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>المنصّة *</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="اختر المنصة..." />
@@ -469,7 +681,7 @@ export function AddIdeaDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>نوع المحتوى *</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="اختر النوع..." />
@@ -497,7 +709,7 @@ export function AddIdeaDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>هدف البوست *</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="اختر الهدف..." />
@@ -523,7 +735,7 @@ export function AddIdeaDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>ركيزة المحتوى *</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="اختر الركيزة..." />
@@ -552,7 +764,7 @@ export function AddIdeaDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>اللغة *</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="اختر اللغة..." />
@@ -627,7 +839,7 @@ export function AddIdeaDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>CTA</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="اختر CTA..." />
@@ -776,7 +988,7 @@ export function AddIdeaDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>المقاس/النسبة</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="اختر المقاس..." />
@@ -814,7 +1026,7 @@ export function AddIdeaDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>إعداد التصدير</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="اختر الإعداد..." />
@@ -860,7 +1072,7 @@ export function AddIdeaDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>المسؤول عن الكتابة</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="اختر مستخدم..." />
@@ -885,7 +1097,7 @@ export function AddIdeaDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>المسؤول عن التصميم</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="اختر مستخدم..." />
@@ -911,7 +1123,7 @@ export function AddIdeaDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>حالة الموافقة</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue />
@@ -941,7 +1153,7 @@ export function AddIdeaDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>طريقة النشر</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="اختر الطريقة..." />
@@ -964,7 +1176,7 @@ export function AddIdeaDialog({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>أداة الجدولة</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="اختر الأداة..." />
@@ -1187,6 +1399,190 @@ export function AddIdeaDialog({
                     </FormItem>
                   )}
                 />
+              </TabsContent>
+
+              {/* Tab 7: AI Image Generation - اصنع صورة */}
+              <TabsContent value="ai-image" className="space-y-4">
+                <h3 className="text-lg font-semibold flex items-center gap-2">
+                  <Sparkles className="h-5 w-5" />
+                  توليد صورة بالذكاء الاصطناعي
+                </h3>
+
+                {/* Step 1: Show current content */}
+                <div className="rounded-lg border p-4 bg-muted/50 space-y-3">
+                  <h4 className="font-semibold text-sm">محتوى الفكرة الحالي:</h4>
+                  <div className="space-y-2 text-sm">
+                    {form.watch('title') && (
+                      <p><span className="font-medium">العنوان:</span> {form.watch('title')}</p>
+                    )}
+                    {form.watch('caption') && (
+                      <p><span className="font-medium">الكابشن:</span> {form.watch('caption')}</p>
+                    )}
+                    {form.watch('designNotes') && (
+                      <p><span className="font-medium">ملاحظات التصميم:</span> {form.watch('designNotes')}</p>
+                    )}
+                    {form.watch('platform') && (
+                      <p><span className="font-medium">المنصة:</span> {form.watch('platform')}</p>
+                    )}
+                    {form.watch('contentType') && (
+                      <p><span className="font-medium">نوع المحتوى:</span> {form.watch('contentType')}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Step 2: Generate Prompt */}
+                <div className="space-y-3">
+                  <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 mb-3">
+                    <p className="text-xs text-blue-800 leading-relaxed">
+                      💡 <strong>ملاحظة مهمة:</strong> يتم توليد البرومبت (النص الوصفي) باستخدام نماذج الذكاء الاصطناعي المجانية:
+                      <br />
+                      • <strong>OpenRouter ⭐ (موصى به)</strong>: نماذج مجانية <strong>غير محدودة</strong> (Llama, DeepSeek, Mistral, Qwen)
+                      <br />
+                      • <strong>Gemini ⚠️</strong>: نموذج Google (حصة محدودة يومياً - قد تنفد)
+                      <br />
+                      ثم يتم توليد الصورة باستخدام <strong>FLUX Models</strong> ⚡ (Hugging Face - مجانية وسريعة).
+                      <br />
+                      <strong className="text-amber-700">⚠️ إذا نفدت حصة Gemini، استخدم OpenRouter!</strong>
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">اختر مزود البرومبت:</label>
+                      <Select
+                        value={promptProvider}
+                        onValueChange={(value: any) => setPromptProvider(value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="openrouter-llama">OpenRouter (Llama 3.3 8B - موصى به)</SelectItem>
+                          <SelectItem value="openrouter-deepseek">OpenRouter (DeepSeek R1 - قوي)</SelectItem>
+                          <SelectItem value="openrouter-mistral">OpenRouter (Mistral Small 3 - سريع)</SelectItem>
+                          <SelectItem value="openrouter-qwen">OpenRouter (Qwen 2.5 32B - متعدد)</SelectItem>
+                          <SelectItem value="gemini-api">Gemini API (مباشر)</SelectItem>
+                          <SelectItem value="gemini-backup">Gemini Backup (احتياطي)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="flex items-end">
+                      <Button
+                        type="button"
+                        onClick={handleGeneratePrompt}
+                        disabled={isGeneratingPrompt || !form.watch('title')}
+                        className="w-full"
+                        variant="outline"
+                      >
+                        {isGeneratingPrompt && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+                        {isGeneratingPrompt ? 'جاري توليد البرومبت...' : '1. أنشئ برومبت من المحتوى'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {generatedPrompt && (
+                    <div className="rounded-lg border p-4 bg-primary/5 space-y-2">
+                      <h4 className="font-semibold text-sm">البرومبت المُولَّد:</h4>
+                      <p className="text-sm leading-relaxed">{generatedPrompt}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Step 3: Select Model and Generate Image */}
+                {generatedPrompt && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">اختر نموذج توليد الصورة:</label>
+                      <Select
+                        value={selectedModel}
+                        onValueChange={(value: any) => setSelectedModel(value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="qwen-image">FLUX Schnell Fast ⚡ (Hugging Face - سريع جداً)</SelectItem>
+                          <SelectItem value="flux-dev">FLUX.1-dev (Hugging Face - موصى به)</SelectItem>
+                          <SelectItem value="flux-schnell">FLUX.1-schnell (Hugging Face - أسرع)</SelectItem>
+                          <SelectItem value="sdxl">Stable Diffusion XL (Hugging Face)</SelectItem>
+                          <SelectItem value="sd-3">Stable Diffusion 3 (Hugging Face)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <Button
+                      type="button"
+                      onClick={handleGenerateImage}
+                      disabled={isGeneratingImage}
+                      className="w-full"
+                    >
+                      {isGeneratingImage && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+                      {isGeneratingImage ? 'جاري توليد الصورة...' : '2. ولِّد الصورة'}
+                    </Button>
+                  </div>
+                )}
+
+                {/* Step 4: Display Generated Images */}
+                {generatedImages.length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-sm">الصور المولدة ({generatedImages.length}):</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {generatedImages.map((image, index) => (
+                        <div key={index} className="rounded-lg border overflow-hidden">
+                          <div className="relative aspect-square bg-muted">
+                            <Image
+                              src={image.url}
+                              alt={`Generated image ${index + 1}`}
+                              fill
+                              className="object-contain"
+                            />
+                          </div>
+                          <div className="p-3 space-y-2">
+                            <p className="text-xs text-muted-foreground">
+                              <span className="font-medium">النموذج:</span> {image.model}
+                            </p>
+                            {image.provider && (
+                              <p className="text-xs text-muted-foreground">
+                                <span className="font-medium">مزود البرومبت:</span> {image.provider}
+                              </p>
+                            )}
+                            {image.prompt && (
+                              <div className="rounded bg-muted/50 p-2">
+                                <p className="text-xs text-muted-foreground">
+                                  <span className="font-medium">البرومبت:</span>
+                                </p>
+                                <p className="text-xs mt-1 leading-relaxed">{image.prompt}</p>
+                              </div>
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                              <span className="font-medium">التاريخ:</span>{' '}
+                              {new Date(image.generated_at).toLocaleString('ar-EG')}
+                            </p>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="w-full"
+                              onClick={() => handleDownloadImage(image.url, index)}
+                            >
+                              <Download className="ml-2 h-4 w-4" />
+                              تحميل الصورة
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {generatedImages.length === 0 && !generatedPrompt && (
+                  <div className="text-center p-8 text-muted-foreground">
+                    <ImageIcon className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                    <p className="text-sm">
+                      قم بملء معلومات الفكرة (العنوان، الكابشن، ملاحظات التصميم) ثم اضغط على "أنشئ برومبت"
+                    </p>
+                  </div>
+                )}
               </TabsContent>
             </Tabs>
 
