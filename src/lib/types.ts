@@ -18,6 +18,87 @@ export type UserRole =
   | 'media_buyer'
   | 'team_leader';
 
+// ========================================
+// FOLLOW-UP TYPES
+// ========================================
+
+export type FollowUpStatus = 'new' | 'in_progress' | 'accepted' | 'rejected' | 'angry' | 'has_issue';
+export type FollowUpPriority = 'low' | 'medium' | 'high' | 'vip';
+export type ContactType = 'phone' | 'onsite_meeting' | 'online_meeting' | 'whatsapp' | 'other';
+export type EventStatus = 'scheduled' | 'completed' | 'canceled' | 'no_show' | 'rescheduled';
+export type EventOutcome = 'interested' | 'not_interested' | 'need_thinking' | 'need_proposal' | 'closed_won' | 'closed_lost';
+
+export interface FollowUpEvent {
+  id: string;
+  client_id: string;
+  assigned_to_id: string;
+  title: string;
+  description?: string;
+  status: EventStatus;
+  contact_type: ContactType;
+  start_at: string;
+  end_at: string;
+  is_all_day: boolean;
+  location?: string;
+  meeting_link?: string;
+  requirements?: string[]; // قائمة المتطلبات
+  reminder_before_minutes?: number;
+  follow_up_status_snapshot?: string;
+  outcome?: EventOutcome;
+  outcome_notes?: string;
+  created_at: string;
+  updated_at: string;
+  // Relations
+  client?: Client;
+  assigned_to?: User;
+}
+
+export interface ClientStatusHistory {
+  id: string;
+  client_id: string;
+  old_status?: string;
+  new_status: string;
+  changed_by_id: string;
+  reason?: string;
+  changed_at: string;
+  // Relations
+  changed_by?: User;
+}
+
+export interface TimelineItem {
+  id: string;
+  event_type: 'event' | 'status_change';
+  title: string;
+  description?: string;
+  happened_at: string;
+  user_id?: string;
+  user_name?: string;
+  metadata?: any;
+}
+
+export interface FollowUpStats {
+  total_events: number;
+  scheduled_events: number;
+  completed_events: number;
+  canceled_events: number;
+  overdue_events: number;
+  conversion_rate: number;
+  total_clients: number;
+  new_clients: number;
+  accepted_clients: number;
+  rejected_clients: number;
+}
+
+export interface TeamMemberStats {
+  user_id: string;
+  user_name: string;
+  total_events: number;
+  completed_events: number;
+  pending_events: number;
+  overdue_events: number;
+  conversion_rate: number;
+}
+
 export interface User {
   id: string;
   uid: string;
@@ -112,6 +193,75 @@ export interface BasicInfo {
   email?: string;
   address?: string;
   notes?: string;
+}
+
+export interface ImportantClientData {
+  // 1️⃣ بيانات أساسية عن العميل
+  client_type_category?: string;
+  brand_name?: string;
+  contact_position?: string;
+  email?: string;
+  preferred_channel?: string;
+  preferred_language?: string;
+  how_heard?: string;
+
+  // 2️⃣ بيانات النشاط التجاري
+  country?: string;
+  city?: string;
+  business_model?: string;
+  project_stage?: string;
+  business_description?: string;
+  top_products?: string;
+  average_price?: string;
+
+  // 3️⃣ الأهداف التسويقية الرئيسية
+  marketing_goal?: string;
+  success_metric?: string;
+  expected_timeline?: string;
+  marketing_challenge?: string;
+
+  // 4️⃣ الجمهور المستهدف
+  customer_types?: string;
+  age_range?: string;
+  gender?: string;
+  geographic_target?: string;
+  income_level?: string;
+  buyer_persona?: string;
+
+  // 5️⃣ الوجود الرقمي الحالي
+  has_website?: string;
+  website_url?: string;
+  has_ecommerce?: string;
+  social_accounts?: string;
+  social_links?: string;
+  monthly_ad_budget?: string;
+  previous_agency?: string;
+  previous_agency_feedback?: string;
+
+  // 6️⃣ الهوية البصرية والمحتوى
+  has_logo?: string;
+  has_brand_guide?: string;
+  brand_tone?: string;
+  brand_examples?: string;
+
+  // 7️⃣ المنافسين وتميّز المشروع
+  top_competitors?: string;
+  competitor_links?: string;
+  usp?: string;
+  price_comparison?: string;
+
+  // 8️⃣ تفاصيل تشغيلية
+  branch_address?: string;
+  working_hours?: string;
+  has_delivery?: string;
+  delivery_areas?: string;
+  peak_seasons?: string;
+
+  // 9️⃣ استلام تقرير البحث المجاني
+  report_delivery_method?: string;
+  best_contact_time?: string;
+  data_consent?: boolean;
+  additional_notes?: string;
 }
 
 export interface Appointment {
@@ -412,6 +562,18 @@ export interface Client {
   registered_at: string;
   created_at: string;
   updated_at: string;
+
+  // Client type
+  client_type?: 'quick' | 'important';
+  important_data?: ImportantClientData;
+
+  // Follow-up fields
+  follow_up_status?: FollowUpStatus;
+  follow_up_priority?: FollowUpPriority;
+  follow_up_owner_id?: string;
+  first_contact_at?: string;
+  last_follow_up_at?: string;
+  next_follow_up_at?: string;
 
   // Nested objects
   basic_info?: BasicInfo;

@@ -89,7 +89,11 @@ export default function ChatPage() {
           .single();
 
         if (userData) {
-          setCurrentUser(userData);
+          // Store both auth uid and user id for proper RLS
+          setCurrentUser({
+            ...userData,
+            auth_uid: authUser.id, // Add auth.uid for RLS
+          });
         }
       }
     };

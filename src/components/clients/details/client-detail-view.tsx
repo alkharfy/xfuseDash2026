@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -13,19 +14,29 @@ import {
   Copy,
   ExternalLink,
   ArrowRight,
+  Trash2,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { PRSection } from './pr-section';
-import { MarketResearchSection } from './market-research-section';
-import { CreativeSection } from './creative-section';
-import { ContentSection } from './content-section';
 import { AgreementSection } from './agreement-section';
 import { ReviewsSection } from './reviews-section';
 import { ServicesTab } from './services-tab';
 import { NotesTab } from './notes-tab';
 import { PageHeader } from '@/components/layout/page-header';
 import { WhatsAppTab } from './whatsapp-tab';
+import { ImportantClientDataSection } from './important-client-data-section';
+import { ClientTimeline } from './client-timeline';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 interface ClientDetailViewProps {
   client: Client;
@@ -36,6 +47,7 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
   const { toast } = useToast();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('sections');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -43,6 +55,42 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
       title: 'تم النسخ',
       description: `تم نسخ ${label} بنجاح`,
     });
+  };
+
+  const handleDeleteClient = async () => {
+    setIsDeleting(true);
+    try {
+      const response = await fetch('/api/clients/delete', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ clientId: client.id }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'فشل حذف العميل');
+      }
+
+      toast({
+        title: 'تم الحذف',
+        description: 'تم حذف العميل بنجاح',
+      });
+
+      // Redirect to clients list
+      router.push('/clients');
+    } catch (error: any) {
+      console.error('Error deleting client:', error);
+      toast({
+        title: 'خطأ',
+        description: error.message || 'فشل حذف العميل',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
 
@@ -144,56 +192,64 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
             <ExternalLink className="ml-2 h-4 w-4" />
             نسخ الرابط
           </Button>
+
+          {/* Delete Button - Admin Only */}
+          {currentUser.role === 'admin' && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={isDeleting}
+                >
+                  <Trash2 className="ml-2 h-4 w-4" />
+                  حذف العميل
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>هل أنت متأكد؟</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    سيتم حذف العميل "{client.name}" نهائياً. هذا الإجراء لا يمكن التراجع عنه.
+                    سيتم حذف جميع البيانات المرتبطة بهذا العميل.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDeleteClient}
+                    className="bg-red-600 hover:bg-red-700"
+                    disabled={isDeleting}
+                  >
+                    {isDeleting ? 'جاري الحذف...' : 'حذف نهائي'}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </div>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4 lg:w-fit">
+        <TabsList className="grid w-full grid-cols-5 lg:w-fit">
           <TabsTrigger value="sections">الأقسام</TabsTrigger>
           <TabsTrigger value="services">الخدمات</TabsTrigger>
+          <TabsTrigger value="timeline">السجل الزمني</TabsTrigger>
           <TabsTrigger value="whatsapp">واتساب</TabsTrigger>
           <TabsTrigger value="notes">الملاحظات</TabsTrigger>
         </TabsList>
 
         {/* Sections Tab */}
         <TabsContent value="sections" className="space-y-4">
+          {/* Important Client Data Section - Full Width */}
+          {client.client_type === 'important' && client.important_data && (
+            <ImportantClientDataSection client={client} />
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Main Content */}
             <div className="lg:col-span-2 space-y-6">
-              {/* PR Section */}
-              {(currentUser.role === 'admin' ||
-                currentUser.role === 'moderator' ||
-                currentUser.role === 'pr' ||
-                currentUser.role === 'team_leader') && (
-                <PRSection client={client} currentUser={currentUser} />
-              )}
-
-              {/* Market Research Section */}
-              {(currentUser.role === 'admin' ||
-                currentUser.role === 'moderator' ||
-                currentUser.role === 'market_researcher' ||
-                client.service_requests?.marketResearch) && (
-                <MarketResearchSection client={client} currentUser={currentUser} />
-              )}
-
-              {/* Creative Section */}
-              {(currentUser.role === 'admin' ||
-                currentUser.role === 'moderator' ||
-                currentUser.role === 'creative' ||
-                currentUser.role === 'designer' ||
-                client.service_requests?.creative) && (
-                <CreativeSection client={client} currentUser={currentUser} />
-              )}
-
-              {/* Content Section */}
-              {(currentUser.role === 'admin' ||
-                currentUser.role === 'moderator' ||
-                currentUser.role === 'content' ||
-                client.service_requests?.content) && (
-                <ContentSection client={client} currentUser={currentUser} />
-              )}
-
               {/* Agreement Section */}
               {(currentUser.role === 'admin' ||
                 currentUser.role === 'moderator' ||
@@ -284,6 +340,18 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
         {/* WhatsApp Tab */}
         <TabsContent value="whatsapp">
           <WhatsAppTab client={client} currentUser={currentUser} />
+        </TabsContent>
+
+        {/* Timeline Tab */}
+        <TabsContent value="timeline">
+          <Card>
+            <CardHeader>
+              <CardTitle>السجل الزمني للعميل</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ClientTimeline clientId={client.id} />
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Notes Tab */}

@@ -1,3 +1,4 @@
+
 import type { NavItemGroup } from '@/lib/types';
 import {
   LayoutDashboard,
@@ -18,7 +19,9 @@ import {
   Banknote,
   GraduationCap,
   User,
-  Sparkles
+  Sparkles,
+  Calendar,
+  BarChart3
 } from 'lucide-react';
 
 export const navItems: NavItemGroup[] = [
@@ -26,6 +29,14 @@ export const navItems: NavItemGroup[] = [
     items: [
       { title: 'الرئيسية', href: '/dashboard', icon: LayoutDashboard },
       { title: 'العملاء', href: '/clients', icon: Briefcase },
+    ],
+  },
+  {
+    title: 'المتابعة',
+    items: [
+      { title: 'قسم المتابعة', href: '/follow-up', icon: Calendar, roles: ['admin', 'moderator', 'pr'] },
+      { title: 'تقارير المتابعة', href: '/follow-up/reports', icon: BarChart3, roles: ['admin', 'moderator'] },
+      { title: 'أبحاث السوق', href: '/market-research', icon: FileText, roles: ['admin', 'moderator', 'market_researcher'] },
     ],
   },
   {

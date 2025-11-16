@@ -3,7 +3,7 @@ import { getClients } from './actions';
 import { columns } from './components/columns';
 import { DataTable } from './components/data-table';
 import { PageHeader } from '@/components/layout/page-header';
-import { AddClientDialog } from '@/components/clients/add-client-dialog';
+import { AddClientDialog } from '@/components/clients/add-client-dialog-updated';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, UserCheck, UserPlus } from 'lucide-react';
 import type { Client } from '@/lib/types';
