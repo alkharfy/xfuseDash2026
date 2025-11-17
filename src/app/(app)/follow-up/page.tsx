@@ -8,6 +8,7 @@ import { WeekCalendar } from '@/components/follow-up/calendar/week-calendar';
 import { MonthCalendar } from '@/components/follow-up/calendar/month-calendar';
 import { DayCalendar } from '@/components/follow-up/calendar/day-calendar';
 import { EventDialog } from '@/components/follow-up/event-dialog';
+import { ClientsSidebar } from '@/components/follow-up/clients-sidebar';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -54,6 +55,7 @@ export default function FollowUpPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<FollowUpEvent | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+  const [selectedClientId, setSelectedClientId] = useState<string | undefined>();
 
   useEffect(() => {
     checkAccess();
@@ -156,12 +158,14 @@ export default function FollowUpPage() {
   const handleEventClick = (event: FollowUpEvent) => {
     setSelectedEvent(event);
     setSelectedDate(undefined);
+    setSelectedClientId(undefined);
     setDialogOpen(true);
   };
 
   const handleDateClick = (date: Date) => {
     setSelectedEvent(null);
     setSelectedDate(date);
+    setSelectedClientId(undefined);
     setDialogOpen(true);
   };
 
@@ -194,6 +198,14 @@ export default function FollowUpPage() {
     }
   };
 
+  const handleClientSelect = (client: Client) => {
+    setSelectedClientId(client.id);
+    // فتح نافذة إضافة موعد للعميل
+    setSelectedEvent(null);
+    setSelectedDate(new Date());
+    setDialogOpen(true);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen">
@@ -203,25 +215,35 @@ export default function FollowUpPage() {
   }
 
   return (
-    <div className="flex flex-col h-screen p-6" dir="rtl">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold">قسم المتابعة</h1>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => router.push('/follow-up/reports')}
-            title="تقارير المتابعة"
-          >
-            <BarChart3 className="h-4 w-4" />
-          </Button>
-          <Button onClick={() => handleDateClick(new Date())}>
-            <Plus className="h-4 w-4 ml-2" />
-            موعد جديد
-          </Button>
-        </div>
+    <div className="flex h-screen gap-4 p-6" dir="rtl">
+      {/* Sidebar */}
+      <div className="w-80 flex-shrink-0">
+        <ClientsSidebar
+          onClientSelect={handleClientSelect}
+          selectedClientId={selectedClientId}
+        />
       </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-3xl font-bold">قسم المتابعة</h1>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => router.push('/follow-up/reports')}
+              title="تقارير المتابعة"
+            >
+              <BarChart3 className="h-4 w-4" />
+            </Button>
+            <Button onClick={() => handleDateClick(new Date())}>
+              <Plus className="h-4 w-4 ml-2" />
+              موعد جديد
+            </Button>
+          </div>
+        </div>
 
       {/* Filters */}
       <Card className="p-4 mb-4">
@@ -307,16 +329,23 @@ export default function FollowUpPage() {
         )}
       </Card>
 
-      {/* Event Dialog */}
-      <EventDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        event={selectedEvent}
-        clients={clients}
-        teamMembers={teamMembers}
-        onSave={handleSaveEvent}
-        selectedDate={selectedDate}
-      />
+        {/* Event Dialog */}
+        <EventDialog
+          open={dialogOpen}
+          onOpenChange={(open) => {
+            setDialogOpen(open);
+            if (!open) {
+              setSelectedClientId(undefined);
+            }
+          }}
+          event={selectedEvent}
+          clients={clients}
+          teamMembers={teamMembers}
+          onSave={handleSaveEvent}
+          selectedDate={selectedDate}
+          selectedClientId={selectedClientId}
+        />
+      </div>
     </div>
   );
 }

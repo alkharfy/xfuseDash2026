@@ -15,6 +15,7 @@ import {
   ExternalLink,
   ArrowRight,
   Trash2,
+  FileText,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
@@ -26,6 +27,8 @@ import { PageHeader } from '@/components/layout/page-header';
 import { WhatsAppTab } from './whatsapp-tab';
 import { ImportantClientDataSection } from './important-client-data-section';
 import { ClientTimeline } from './client-timeline';
+import { EditClientDialog } from '../edit-client-dialog';
+import { ClientCompletionChecklist } from '../client-completion-checklist';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,6 +51,7 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('sections');
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
 
   const copyToClipboard = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
@@ -193,6 +197,16 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
             نسخ الرابط
           </Button>
 
+          {/* Edit/Complete Data Button */}
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => setShowEditDialog(true)}
+          >
+            <FileText className="ml-2 h-4 w-4" />
+            إكمال البيانات
+          </Button>
+
           {/* Delete Button - Admin Only */}
           {currentUser.role === 'admin' && (
             <AlertDialog>
@@ -264,6 +278,12 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
 
             {/* Sidebar */}
             <div className="space-y-4">
+              {/* Client Completion Checklist */}
+              <ClientCompletionChecklist
+                client={client}
+                onCompleteData={() => setShowEditDialog(true)}
+              />
+
               {/* Quick Overview */}
               <Card>
                 <CardHeader>
@@ -360,6 +380,14 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
         </TabsContent>
       </Tabs>
     </div>
+
+      {/* Edit Client Dialog */}
+      <EditClientDialog
+        open={showEditDialog}
+        onOpenChange={setShowEditDialog}
+        client={client}
+        onSuccess={() => router.refresh()}
+      />
     </div>
   );
 }

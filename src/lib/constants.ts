@@ -21,7 +21,8 @@ import {
   User,
   Sparkles,
   Calendar,
-  BarChart3
+  BarChart3,
+  TrendingUp
 } from 'lucide-react';
 
 export const navItems: NavItemGroup[] = [
@@ -59,6 +60,7 @@ export const navItems: NavItemGroup[] = [
     title: 'التسويق',
     items: [
       { title: 'الميديا باير', href: '/media-buyer', icon: Megaphone },
+      { title: 'رؤى إعلانية', href: '/ad-insights', icon: TrendingUp, roles: ['admin', 'media_buyer'] },
       { title: 'التقارير', href: '/reports', icon: Presentation },
     ],
   },

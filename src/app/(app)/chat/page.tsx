@@ -1,5 +1,46 @@
 'use client';
 
+/**
+ * CHAT SYSTEM - Main Page
+ * 
+ * Architecture Overview:
+ * =====================
+ * 
+ * Data Models:
+ * -----------
+ * 1. conversations: Stores conversation metadata (title, type, timestamps)
+ *    - type: 'direct' (1-to-1) or 'group' (multiple participants)
+ *    - title: Required for groups, null for direct messages
+ * 
+ * 2. conversation_participants: Junction table linking users to conversations
+ *    - Ensures users only see conversations they're part of
+ *    - Each user added to conversation gets a participant record
+ * 
+ * 3. messages: Individual messages within conversations
+ *    - type: 'text', 'file', or 'image'
+ *    - soft delete support via deleted_at field
+ * 
+ * Real-time Updates:
+ * -----------------
+ * - Conversations list updates in real-time via Supabase subscriptions
+ * - Messages update in real-time when new messages arrive
+ * - Uses useSupabaseQuery hook with realtime: true
+ * 
+ * Security:
+ * --------
+ * - Row Level Security (RLS) enabled on all tables
+ * - Security Definer functions prevent infinite recursion
+ * - Users can only view/send messages in conversations they participate in
+ * 
+ * Features:
+ * --------
+ * - Create direct messages (1-to-1) or group chats
+ * - Send text messages, images, and files
+ * - Real-time message delivery
+ * - Conversation search
+ * - File upload to chat-attachments bucket
+ */
+
 import { useState, useEffect } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
@@ -101,6 +142,7 @@ export default function ChatPage() {
   }, []);
 
   // Fetch user's conversation participations first
+  // This gets all conversation IDs where the user is a participant
   const { data: userParticipations } = useSupabaseQuery<{ conversation_id: string }>({
     table: 'conversation_participants',
     select: 'conversation_id',
@@ -113,13 +155,14 @@ export default function ChatPage() {
   // Get conversation IDs from participations
   const conversationIds = userParticipations?.map((p) => p.conversation_id) || [];
 
-  // Fetch conversations (only if user has participations)
-  const shouldFetchConversations = !!currentUser && userParticipations !== null && conversationIds.length > 0;
+  // Fetch conversations with messages and participants
+  // Only fetch if user has participations to avoid empty IN clause error
+  const shouldFetchConversations = !!currentUser && conversationIds.length > 0;
   const { data: conversations, refetch: refetchConversations } = useSupabaseQuery<Conversation>({
     table: 'conversations',
     select: `
       *,
-      messages:messages(
+      messages:messages!messages_conversation_id_fkey(
         id,
         content,
         type,
@@ -129,7 +172,7 @@ export default function ChatPage() {
         sender_id,
         users:sender_id(id, name, photo_url)
       ),
-      conversation_participants(
+      conversation_participants!conversation_participants_conversation_id_fkey(
         user_id,
         users:user_id(id, name, photo_url)
       )
@@ -140,15 +183,18 @@ export default function ChatPage() {
     enabled: shouldFetchConversations,
   });
 
-  // Fetch messages for selected conversation
+  // Fetch messages for selected conversation with real-time updates
   const { data: messages, refetch: refetchMessages } = useSupabaseQuery<Message>({
     table: 'messages',
     select: `
       *,
-      users:sender_id(id, name, photo_url)
+      users:sender_id!messages_sender_id_fkey(id, name, photo_url)
     `,
     filters: selectedConversationId
-      ? [{ column: 'conversation_id', operator: 'eq', value: selectedConversationId }]
+      ? [
+          { column: 'conversation_id', operator: 'eq', value: selectedConversationId },
+          { column: 'deleted_at', operator: 'eq', value: null }
+        ]
       : undefined,
     order: { column: 'created_at', ascending: true },
     realtime: true,
@@ -192,6 +238,7 @@ export default function ChatPage() {
   const handleCreateConversation = async () => {
     if (!currentUser) return;
 
+    // Validate group title
     if (newConversationType === 'group' && !newConversationTitle.trim()) {
       toast({
         title: 'خطأ',
@@ -201,6 +248,7 @@ export default function ChatPage() {
       return;
     }
 
+    // Validate participant selection
     if (selectedUsers.length === 0) {
       toast({
         title: 'خطأ',
@@ -210,22 +258,43 @@ export default function ChatPage() {
       return;
     }
 
+    // For direct messages, only allow one participant
+    if (newConversationType === 'direct' && selectedUsers.length > 1) {
+      toast({
+        title: 'خطأ',
+        description: 'المحادثة المباشرة تسمح بمستخدم واحد فقط',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     try {
+      console.log('[Chat] Creating conversation:', {
+        type: newConversationType,
+        title: newConversationType === 'group' ? newConversationTitle.trim() : null,
+        created_by: currentUser.id,
+        selectedUsers,
+      });
+
       // Create conversation
       const conversation = await insertConversation({
-        title: newConversationType === 'group' ? newConversationTitle : null,
+        title: newConversationType === 'group' ? newConversationTitle.trim() : null,
         type: newConversationType,
         created_by: currentUser.id,
       });
 
+      console.log('[Chat] Conversation created:', conversation);
+
       if (conversation) {
         // Add current user as participant
+        console.log('[Chat] Adding current user as participant');
         await insertParticipant({
           conversation_id: conversation.id,
           user_id: currentUser.id,
         });
 
         // Add selected users as participants
+        console.log('[Chat] Adding selected users as participants:', selectedUsers);
         for (const userId of selectedUsers) {
           await insertParticipant({
             conversation_id: conversation.id,
@@ -233,10 +302,42 @@ export default function ChatPage() {
           });
         }
 
+        // Select the new conversation
         setSelectedConversationId(conversation.id);
+        
+        console.log('[Chat] Conversation creation completed successfully');
+        toast({
+          title: 'نجح',
+          description: 'تم إنشاء المحادثة بنجاح',
+        });
+      } else {
+        console.error('[Chat] Conversation creation returned null/undefined');
+        toast({
+          title: 'خطأ',
+          description: 'فشل إنشاء المحادثة - لم يتم إرجاع بيانات',
+          variant: 'destructive',
+        });
       }
     } catch (error) {
-      console.error('Error creating conversation:', error);
+      // Enhanced error logging
+      console.error('[Chat] Error creating conversation:', {
+        error,
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+        errorObject: JSON.stringify(error, null, 2),
+      });
+      
+      // Extract meaningful error message
+      let errorMessage = 'حدث خطأ أثناء إنشاء المحادثة';
+      if (error instanceof Error) {
+        errorMessage = error.message || errorMessage;
+      }
+      
+      toast({
+        title: 'خطأ',
+        description: errorMessage,
+        variant: 'destructive',
+      });
     }
   };
 
@@ -248,14 +349,23 @@ export default function ChatPage() {
   ) => {
     if (!currentUser || !selectedConversationId) return;
 
-    await insertMessage({
-      conversation_id: selectedConversationId,
-      sender_id: currentUser.id,
-      content,
-      type,
-      file_url: fileUrl,
-      file_name: fileName,
-    });
+    try {
+      await insertMessage({
+        conversation_id: selectedConversationId,
+        sender_id: currentUser.id,
+        content,
+        type,
+        file_url: fileUrl,
+        file_name: fileName,
+      });
+    } catch (error) {
+      console.error('Error sending message:', error);
+      toast({
+        title: 'خطأ',
+        description: 'حدث خطأ أثناء إرسال الرسالة',
+        variant: 'destructive',
+      });
+    }
   };
 
   const selectedConversation = conversations?.find(

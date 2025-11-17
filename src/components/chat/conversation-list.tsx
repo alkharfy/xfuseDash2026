@@ -1,5 +1,23 @@
 'use client';
 
+/**
+ * CONVERSATION LIST COMPONENT
+ * 
+ * Displays a list of user's conversations in the sidebar.
+ * 
+ * Features:
+ * - Shows conversation title or participant names
+ * - Displays last message preview
+ * - Shows relative timestamps (e.g., "منذ دقيقتين")
+ * - Highlights selected conversation
+ * - Shows avatar for direct messages
+ * - Empty state when no conversations exist
+ * 
+ * Data Structure:
+ * - Direct messages: Uses other participant's name and avatar
+ * - Group chats: Uses group title and generic icon
+ */
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -78,8 +96,14 @@ export function ConversationList({
   };
 
   const getLastMessage = (conversation: Conversation) => {
+    // Messages are ordered by created_at DESC in the main query
+    // so the first message is the latest one
     if (conversation.messages && conversation.messages.length > 0) {
-      return conversation.messages[0];
+      // Sort to get the most recent message
+      const sortedMessages = [...conversation.messages].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+      return sortedMessages[0];
     }
     return null;
   };

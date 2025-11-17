@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -23,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { FileText, Upload, Download, Trash2, Eye, Search } from 'lucide-react';
+import { FileText, Upload, Download, Trash2, Eye } from 'lucide-react';
 import { useFileUpload } from '@/hooks/supabase/use-file-upload';
 import { useSupabaseMutation } from '@/hooks/supabase/use-supabase-mutation';
 import { useToast } from '@/hooks/use-toast';
@@ -50,21 +49,12 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
     currentUser.role === 'moderator' ||
     currentUser.role === 'market_researcher';
 
+  // ⭐ السماح بكل أنواع الملفات
   const { uploadMultiple, isUploading, progress } = useFileUpload({
     bucket: 'client-documents',
     path: `market-research/${uploadClientId}`,
-    maxSize: 100 * 1024 * 1024,
-    allowedTypes: [
-      'image/png',
-      'image/jpeg',
-      'image/jpg',
-      'image/webp',
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    ],
+    maxSize: 500 * 1024 * 1024,
+    allowedTypes: [], // يسمح لكل الأنواع
     multiple: true,
   });
 
@@ -81,6 +71,12 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
       setUploadClientId('');
     },
   });
+
+  // ★ دالة اختيار الملفات
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files) return;
+    setSelectedFiles(Array.from(e.target.files));
+  };
 
   const handleUpload = async () => {
     if (selectedFiles.length === 0 || !uploadClientId) return;
@@ -104,7 +100,9 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
             uploadedByName: currentUser.name,
             category: 'manager',
             fileType: selectedFiles[index].type,
-            notes: notes || undefined,
+
+            // ⭐ تخزين الملاحظات بدون undefined
+            notes: notes,
           };
           newFiles.push(newFile);
         }
@@ -145,7 +143,8 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
 
   return (
     <div className="space-y-6">
-      {/* Filters and Actions */}
+
+      {/* ⭐ قسم الفلاتر والأكشنز */}
       <Card>
         <CardContent className="p-4 flex flex-col sm:flex-row items-center gap-4">
           <div className="flex-1 w-full sm:w-auto">
@@ -156,6 +155,7 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
               className="max-w-sm"
             />
           </div>
+
           <div className="flex-1 w-full sm:w-auto">
             <Select value={selectedClientId} onValueChange={setSelectedClientId}>
               <SelectTrigger>
@@ -171,6 +171,7 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
               </SelectContent>
             </Select>
           </div>
+
           {canEdit && (
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
@@ -179,12 +180,15 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
                   رفع ملف
                 </Button>
               </DialogTrigger>
+
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>رفع ملف بحث سوق</DialogTitle>
                   <DialogDescription>اختر الملفات والعميل المرتبط بها.</DialogDescription>
                 </DialogHeader>
+
                 <div className="space-y-4">
+
                   <div className="space-y-2">
                     <Label htmlFor="upload-client">العميل</Label>
                     <Select value={uploadClientId} onValueChange={setUploadClientId}>
@@ -200,15 +204,22 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
                       </SelectContent>
                     </Select>
                   </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="file">الملفات</Label>
                     <Input id="file" type="file" onChange={handleFileSelect} multiple />
                   </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="notes">ملاحظات (اختياري)</Label>
                     <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
                   </div>
-                  <Button onClick={handleUpload} disabled={!uploadClientId || selectedFiles.length === 0 || isUploading || isLoading} className="w-full">
+
+                  <Button
+                    onClick={handleUpload}
+                    disabled={!uploadClientId || selectedFiles.length === 0 || isUploading || isLoading}
+                    className="w-full"
+                  >
                     {isUploading ? `جاري الرفع... ${progress}%` : `رفع ${selectedFiles.length} ملف`}
                   </Button>
                 </div>
@@ -218,8 +229,9 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
         </CardContent>
       </Card>
 
-      {/* Files List */}
+      {/* ⭐ قائمة الملفات */}
       <div className="space-y-4">
+
         {filteredClients.map((client) => (
           (client.market_research_files && client.market_research_files.length > 0) && (
             <Card key={client.id}>
@@ -227,6 +239,7 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
                 <CardTitle>{client.name}</CardTitle>
                 <CardDescription>{client.market_research_files.length} ملف</CardDescription>
               </CardHeader>
+
               <CardContent className="space-y-3">
                 {client.market_research_files.map((file) => (
                   <div
@@ -235,43 +248,63 @@ export function MarketResearchView({ clients: initialClients, currentUser }: Mar
                   >
                     <div className="flex items-start gap-3 flex-1">
                       <FileText className="h-5 w-5 mt-0.5 text-primary" />
+
                       <div className="flex-1 min-w-0">
+
+                        {/* ⭐ اسم الملف */}
                         <p className="text-sm font-medium truncate">{file.fileName}</p>
+
+                        {/* ⭐ عرض الملاحظات */}
+                        {file.notes && (
+                          <p className="text-xs mt-1 text-purple-300">
+                            الملاحظات: {file.notes}
+                          </p>
+                        )}
+
                         <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                           {file.fileSize && <span>{(file.fileSize / 1024).toFixed(1)} KB</span>}
                           <span>
                             {formatDistanceToNow(new Date(file.uploadedAt), { locale: ar, addSuffix: true })}
                           </span>
                         </div>
+
                       </div>
                     </div>
+
                     <div className="flex items-center gap-2">
                       <Button size="icon" variant="ghost" onClick={() => window.open(file.fileUrl, '_blank')}>
                         <Eye className="h-4 w-4" />
                       </Button>
+
                       <Button size="icon" variant="ghost" asChild>
-                        <a href={file.fileUrl} download><Download className="h-4 w-4" /></a>
+                        <a href={file.fileUrl} download>
+                          <Download className="h-4 w-4" />
+                        </a>
                       </Button>
+
                       {canEdit && (
                         <Button size="icon" variant="ghost" onClick={() => handleDeleteFile(client.id, file.id)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       )}
                     </div>
+
                   </div>
                 ))}
               </CardContent>
             </Card>
           )
         ))}
+
         {filteredClients.every(c => !c.market_research_files || c.market_research_files.length === 0) && (
-           <Card>
+          <Card>
             <CardContent className="flex flex-col items-center justify-center py-12 text-center">
               <FileText className="h-12 w-12 mb-4 opacity-20" />
               <p className="text-muted-foreground">لا توجد ملفات بحث سوق متاحة لهذا العميل.</p>
             </CardContent>
           </Card>
         )}
+
       </div>
     </div>
   );

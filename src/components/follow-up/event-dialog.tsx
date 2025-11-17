@@ -36,6 +36,7 @@ interface EventDialogProps {
   teamMembers: User[];
   onSave: (data: Partial<FollowUpEvent>) => Promise<void>;
   selectedDate?: Date;
+  selectedClientId?: string;
 }
 
 const CONTACT_TYPES: { value: ContactType; label: string }[] = [
@@ -86,6 +87,7 @@ export function EventDialog({
   teamMembers,
   onSave,
   selectedDate,
+  selectedClientId,
 }: EventDialogProps) {
   const [loading, setLoading] = useState(false);
   const [selectedRequirements, setSelectedRequirements] = useState<string[]>([]);
@@ -104,13 +106,14 @@ export function EventDialog({
       setReminderEnabled(!!event.reminder_before_minutes);
     } else if (selectedDate) {
       reset({
+        client_id: selectedClientId,
         start_at: format(selectedDate, "yyyy-MM-dd'T'09:00"),
         end_at: format(selectedDate, "yyyy-MM-dd'T'10:00"),
         status: 'scheduled',
         contact_type: 'phone',
       });
     }
-  }, [event, selectedDate, reset]);
+  }, [event, selectedDate, selectedClientId, reset]);
 
   const onSubmit = async (data: Partial<FollowUpEvent>) => {
     setLoading(true);

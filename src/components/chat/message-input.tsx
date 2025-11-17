@@ -1,5 +1,17 @@
 'use client';
 
+/**
+ * MESSAGE INPUT COMPONENT
+ * 
+ * Features:
+ * - Text message input with multi-line support
+ * - Image upload with preview
+ * - File upload with progress indicator
+ * - Send on Enter, new line on Shift+Enter
+ * - File validation (size and type)
+ * - Upload progress tracking
+ */
+
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {

@@ -32,6 +32,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { ImportantClientForm } from './important-client-form';
+import { NextStepsModal } from './next-steps-modal';
+import type { Client } from '@/lib/types';
 
 // Schema for quick client
 const quickClientSchema = z.object({
@@ -110,6 +112,10 @@ export function AddClientDialog() {
   const [isProcessingAI, setIsProcessingAI] = useState(false);
   const [activeTab, setActiveTab] = useState('manual');
   const [aiClientType, setAiClientType] = useState<'quick' | 'important' | null>(null);
+
+  // Next Steps Modal
+  const [showNextSteps, setShowNextSteps] = useState(false);
+  const [createdClient, setCreatedClient] = useState<Client | null>(null);
 
   const quickForm = useForm<z.infer<typeof quickClientSchema>>({
     resolver: zodResolver(quickClientSchema),
@@ -255,7 +261,8 @@ export function AddClientDialog() {
     handleClose();
 
     if (client) {
-      router.push(`/clients/${client.id}`);
+      setCreatedClient(client);
+      setShowNextSteps(true);
     }
   };
 
@@ -334,7 +341,8 @@ export function AddClientDialog() {
     handleClose();
 
     if (client) {
-      router.push(`/clients/${client.id}`);
+      setCreatedClient(client);
+      setShowNextSteps(true);
     }
   };
 
@@ -748,8 +756,8 @@ export function AddClientDialog() {
             إضافة عميل
           </Button>
         </DialogTrigger>
-        <DialogContent className="sm:max-w-4xl max-h-[90vh]">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col p-0">
+          <DialogHeader className="px-6 pt-6">
             <DialogTitle>إضافة عميل مهم</DialogTitle>
             <DialogDescription>
               <Button
@@ -764,10 +772,12 @@ export function AddClientDialog() {
           </DialogHeader>
 
           <Form {...importantForm}>
-            <form onSubmit={importantForm.handleSubmit(onSubmitImportant)} className="space-y-6">
-              <ImportantClientForm form={importantForm} />
+            <form onSubmit={importantForm.handleSubmit(onSubmitImportant)} className="flex flex-col flex-1 overflow-hidden">
+              <div className="flex-1 overflow-y-auto px-6 py-4">
+                <ImportantClientForm form={importantForm} />
+              </div>
 
-              <DialogFooter className="pt-4 border-t sticky bottom-0 bg-background">
+              <DialogFooter className="pt-4 pb-6 px-6 border-t bg-background">
                 <Button type="button" variant="outline" onClick={handleClose}>
                   إلغاء
                 </Button>
@@ -1021,13 +1031,23 @@ export function AddClientDialog() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="ml-2 h-4 w-4" />
-          إضافة عميل
-        </Button>
-      </DialogTrigger>
-    </Dialog>
+    <>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogTrigger asChild>
+          <Button>
+            <Plus className="ml-2 h-4 w-4" />
+            إضافة عميل
+          </Button>
+        </DialogTrigger>
+      </Dialog>
+
+      {createdClient && (
+        <NextStepsModal
+          open={showNextSteps}
+          onOpenChange={setShowNextSteps}
+          client={createdClient}
+        />
+      )}
+    </>
   );
 }

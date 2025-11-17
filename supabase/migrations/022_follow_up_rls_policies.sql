@@ -22,7 +22,7 @@ ON follow_up_events FOR SELECT
 USING (
   EXISTS (
     SELECT 1 FROM users
-    WHERE users.uid = auth.uid()
+    WHERE users.uid::text = (auth.uid())::text
     AND (
       -- المدير والمودريتور وفريق المتابعة يرون كل شيء
       users.role IN ('admin', 'moderator', 'pr')
@@ -39,7 +39,7 @@ ON follow_up_events FOR INSERT
 WITH CHECK (
   EXISTS (
     SELECT 1 FROM users
-    WHERE users.uid = auth.uid()
+    WHERE users.uid::text = (auth.uid())::text
     AND users.role IN ('admin', 'moderator', 'pr')
   )
 );
@@ -51,7 +51,7 @@ ON follow_up_events FOR UPDATE
 USING (
   EXISTS (
     SELECT 1 FROM users
-    WHERE users.uid = auth.uid()
+    WHERE users.uid::text = (auth.uid())::text
     AND (
       users.role IN ('admin', 'moderator', 'pr')
       OR follow_up_events.assigned_to_id = users.id
@@ -66,7 +66,7 @@ ON follow_up_events FOR DELETE
 USING (
   EXISTS (
     SELECT 1 FROM users
-    WHERE users.uid = auth.uid()
+    WHERE users.uid::text = (auth.uid())::text
     AND users.role IN ('admin', 'moderator')
   )
 );
@@ -82,7 +82,7 @@ ON client_status_history FOR SELECT
 USING (
   EXISTS (
     SELECT 1 FROM users
-    WHERE users.uid = auth.uid()
+    WHERE users.uid::text = (auth.uid())::text
     AND users.role IN ('admin', 'moderator', 'pr')
   )
 );
@@ -105,7 +105,7 @@ ON client_status_history FOR DELETE
 USING (
   EXISTS (
     SELECT 1 FROM users
-    WHERE users.uid = auth.uid()
+    WHERE users.uid::text = (auth.uid())::text
     AND users.role = 'admin'
   )
 );
@@ -121,7 +121,7 @@ ON clients FOR UPDATE
 USING (
   EXISTS (
     SELECT 1 FROM users
-    WHERE users.uid = auth.uid()
+    WHERE users.uid::text = (auth.uid())::text
     AND users.role IN ('admin', 'moderator', 'pr')
   )
 );

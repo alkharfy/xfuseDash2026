@@ -1,5 +1,26 @@
 'use client';
 
+/**
+ * MESSAGE LIST COMPONENT
+ * 
+ * Displays chat messages in a scrollable container.
+ * 
+ * Features:
+ * - Auto-scrolls to latest message on new message
+ * - Groups consecutive messages from same sender
+ * - Shows sender avatar for first message in group
+ * - Renders different message types:
+ *   * Text messages: Simple text display
+ *   * Image messages: Inline image with optional caption
+ *   * File messages: Download link with file icon
+ * - Shows timestamps for each message
+ * - Different styling for current user vs others
+ * 
+ * Layout:
+ * - Current user messages: Right-aligned, primary color
+ * - Other users messages: Left-aligned, accent color
+ */
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
