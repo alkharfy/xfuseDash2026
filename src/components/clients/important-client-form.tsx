@@ -19,12 +19,15 @@ import {
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import type { User } from '@/lib/types';
 
 interface ImportantClientFormProps {
   form: UseFormReturn<any>;
+  moderators?: User[];
+  followUpUsers?: User[];
 }
 
-export function ImportantClientForm({ form }: ImportantClientFormProps) {
+export function ImportantClientForm({ form, moderators = [], followUpUsers = [] }: ImportantClientFormProps) {
   return (
     <ScrollArea className="h-[600px] pr-4">
       <div className="space-y-6">
@@ -41,6 +44,56 @@ export function ImportantClientForm({ form }: ImportantClientFormProps) {
                 <FormControl>
                   <Input placeholder="مثال: أحمد محمد" {...field} />
                 </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="moderator_id"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>المودريتور المسؤول (اختياري)</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="اختر المودريتور المسؤول عن العميل" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {moderators.map((moderator) => (
+                      <SelectItem key={moderator.id} value={moderator.id}>
+                        {moderator.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="follow_up_owner_id"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>شخص المتابعة (اختياري)</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="اختر الشخص المسؤول عن المتابعة" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {followUpUsers.map((user) => (
+                      <SelectItem key={user.id} value={user.id}>
+                        {user.name} ({user.role})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <FormMessage />
               </FormItem>
             )}

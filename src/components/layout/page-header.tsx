@@ -1,10 +1,11 @@
 'use client';
 
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { NotificationsBell } from '@/components/notifications/notifications-bell';
+import { NotificationBellDropdown } from '@/components/notifications/notification-bell-dropdown';
 import { useEffect, useState } from 'react';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { ThemeToggle } from './theme-toggle';
+import { Menu } from 'lucide-react';
 
 interface PageHeaderProps {
   title: string;
@@ -38,33 +39,41 @@ export function PageHeader({ title, description, children, showNotifications = t
   }, []);
 
   return (
-    <div className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
-      <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8">
-        {/* اليسار: زر السايدبار + العنوان */}
-        <div className="flex items-center gap-3 min-w-0">
-          <SidebarTrigger className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/60 bg-card/70 shadow-sm md:hidden" />
+    <div className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-md supports-[backdrop-filter]:bg-background/80">
+      <div className="flex items-center justify-between gap-2 px-3 py-2.5 md:gap-3 md:px-4 md:py-3 lg:px-8">
+        {/* Left: Sidebar trigger + Title */}
+        <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1">
+          {/* Mobile Hamburger Menu - Highly Visible */}
+          <SidebarTrigger className="inline-flex h-11 w-11 md:h-10 md:w-10 items-center justify-center rounded-lg md:rounded-xl border-2 md:border border-primary/60 md:border-border/60 bg-primary/10 md:bg-card/70 shadow-md md:shadow-sm shrink-0 hover:bg-primary/20 active:scale-95 transition-all">
+            <Menu className="h-5 w-5 md:h-4 md:w-4 text-primary md:text-foreground" />
+            <span className="sr-only">Toggle navigation menu</span>
+          </SidebarTrigger>
 
-          <div className="hidden md:flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-md">
+          <div className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-md shrink-0">
             <span className="text-xs font-bold tracking-tight">XF</span>
           </div>
 
-          <div className="min-w-0 space-y-0.5">
-            <h1 className="text-xl md:text-2xl font-semibold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent truncate">
+          <div className="min-w-0 space-y-0">
+            <h1 className="text-sm sm:text-base md:text-lg lg:text-xl font-semibold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent truncate leading-tight">
               {title}
             </h1>
             {description && (
-              <p className="text-xs md:text-sm text-muted-foreground truncate">
+              <p className="hidden sm:block text-xs md:text-sm text-muted-foreground truncate">
                 {description}
               </p>
             )}
           </div>
         </div>
 
-        {/* اليمين: الإشعارات + الأكشنز */}
-        <div className="flex items-center gap-2 shrink-0">
-          {showNotifications && userId && <NotificationsBell userId={userId} />}
+        {/* Right: Notifications + Actions */}
+        <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+          {showNotifications && userId && (
+            <div className="hidden sm:block">
+              <NotificationBellDropdown userId={userId} />
+            </div>
+          )}
+          <ThemeToggle />
           {children}
-          <SidebarTrigger className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border/60 bg-card/70 shadow-sm" />
         </div>
       </div>
     </div>

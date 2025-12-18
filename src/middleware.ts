@@ -61,7 +61,7 @@ export async function middleware(request: NextRequest) {
 
   // Protected routes - require authentication
   const protectedRoutes = ['/dashboard', '/clients', '/users', '/attendance', '/media-buyer',
-                          '/accounts', '/courses', '/chat', '/whatsapp', '/notifications',
+                          '/accounts', '/courses', '/chat', '/notifications',
                           '/reports', '/transactions', '/settings', '/profile'];
 
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));

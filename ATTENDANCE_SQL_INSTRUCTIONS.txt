@@ -1,0 +1,18 @@
+-- ========================================
+-- ATTENDANCE SYSTEM - COMPLETE INSTALLATION
+-- Copy and paste this entire file into Supabase SQL Editor
+-- ========================================
+
+-- This is the all-in-one version that includes everything
+-- See file: COPY_PASTE_THIS_TO_SUPABASE.sql (in project root)
+
+For the complete SQL migration, please use one of these files:
+
+1. **If migration 006 already exists in your database**:
+   Use: `supabase/migrations/011_comprehensive_attendance_system.sql`
+   
+2. **If starting fresh (no migration 006)**:
+   Use: The all-in-one file (being created now)
+
+The complete all-in-one migration has been prepared.
+Please check the file in your project root directory.

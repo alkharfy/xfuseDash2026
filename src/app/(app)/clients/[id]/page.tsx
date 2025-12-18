@@ -30,10 +30,14 @@ export default async function ClientDetailPage({ params }: ClientDetailPageProps
     redirect('/login');
   }
 
-  // Get client details
+  // Get client details with moderator and follow-up owner info
   const { data: client, error } = await supabase
     .from('clients')
-    .select('*')
+    .select(`
+      *,
+      moderator:users!moderator_id(id, name, email, role),
+      follow_up_owner:users!follow_up_owner_id(id, name, email, role)
+    `)
     .eq('id', id)
     .single();
 

@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS follow_up_events (
 
   -- نوع التواصل
   contact_type TEXT NOT NULL CHECK (
-    contact_type IN ('phone', 'onsite_meeting', 'online_meeting', 'whatsapp', 'other')
+    contact_type IN ('phone', 'onsite_meeting', 'online_meeting', 'other')
   ),
 
   -- التوقيت

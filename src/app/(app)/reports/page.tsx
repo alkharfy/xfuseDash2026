@@ -3,202 +3,118 @@
 import { useState } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
-import { generatePDFReport, downloadPDF } from '@/lib/pdf-export';
-import { exportToExcel, exportToCSV } from '@/lib/excel-export';
-import { useToast } from '@/hooks/use-toast';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { StatCard } from '@/components/reports/stat-card';
+import { ChartCard } from '@/components/reports/chart-card';
+import { ReportFiltersComponent } from '@/components/reports/report-filters';
+import { useReportStats, useFinancialReport } from '@/hooks/use-reports';
+import { exportToExcel, exportToCSV } from '@/lib/excel-export';
+import { generatePDFReport, downloadPDF } from '@/lib/pdf-export';
+import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  FileText,
   Download,
-  TrendingUp,
+  FileText,
   Users,
   DollarSign,
+  TrendingUp,
+  TrendingDown,
+  UserCheck,
   Target,
-  Calendar,
+  Loader2,
   BarChart3,
+  ArrowRight,
 } from 'lucide-react';
+import type { ReportFilters } from '@/lib/types/reports';
 
 export default function ReportsPage() {
   const [activeTab, setActiveTab] = useState('overview');
-  const [selectedPeriod, setSelectedPeriod] = useState('month');
+  const [filters, setFilters] = useState<ReportFilters>({
+    period: 'month',
+  });
+
   const { toast } = useToast();
+  const { stats, isLoading: statsLoading, error: statsError } = useReportStats(filters);
+  const { report: financialReport, isLoading: financialLoading } = useFinancialReport(filters);
 
   const handleExportPDF = () => {
+    if (!stats) return;
+
     const reportData = {
-      title: 'XFuse Marketing - Company Report',
-      date: new Date().toLocaleDateString('en-US', {
+      title: 'XFuse Dashboard - تقرير شامل',
+      date: new Date().toLocaleDateString('ar-EG', {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
       }),
       stats: [
-        { label: 'Total Clients', value: reportsData.clients.total },
-        { label: 'Active Clients', value: reportsData.clients.active },
-        { label: 'Total Revenue', value: `$${reportsData.revenue.total.toLocaleString()}` },
-        { label: 'Revenue Growth', value: `${reportsData.revenue.growth}%` },
-        { label: 'Active Campaigns', value: reportsData.campaigns.active },
-        { label: 'Team Productivity', value: `${reportsData.team.productivity}%` },
+        { label: 'إجمالي العملاء', value: stats.totalClients },
+        { label: 'العملاء النشطون', value: stats.activeClients },
+        { label: 'إجمالي الإيرادات', value: `${stats.totalRevenue.toLocaleString()} جنيه` },
+        { label: 'صافي الربح', value: `${stats.netProfit.toLocaleString()} جنيه` },
       ],
-      sections: [
-        {
-          title: 'Monthly Revenue',
-          columns: ['Month', 'Revenue', 'Clients'],
-          data: monthlyData.map((item) => [
-            item.month,
-            `$${item.revenue.toLocaleString()}`,
-            item.clients.toString(),
-          ]),
-        },
-      ],
+      sections: [],
     };
 
     const doc = generatePDFReport(reportData);
-    downloadPDF(doc, `company-report-${Date.now()}`);
-
-    toast({
-      title: 'تم التصدير',
-      description: 'تم تصدير التقرير بصيغة PDF بنجاح',
-    });
+    downloadPDF(doc, `xfuse-report-${Date.now()}`);
+    toast({ title: 'تم التصدير بنجاح', description: 'تم تصدير التقرير بصيغة PDF' });
   };
 
   const handleExportExcel = () => {
+    if (!stats) return;
     const data = [
-      {
-        'الفئة': 'العملاء',
-        'إجمالي': reportsData.clients.total,
-        'النشطون': reportsData.clients.active,
-        'الجدد': reportsData.clients.new,
-        'المحولون': reportsData.clients.converted,
-      },
-      {
-        'الفئة': 'الإيرادات',
-        'إجمالي': reportsData.revenue.total,
-        'هذا الشهر': reportsData.revenue.thisMonth,
-        'الشهر الماضي': reportsData.revenue.lastMonth,
-        'النمو %': reportsData.revenue.growth,
-      },
-      {
-        'الفئة': 'الحملات',
-        'إجمالي': reportsData.campaigns.total,
-        'النشطة': reportsData.campaigns.active,
-        'المكتملة': reportsData.campaigns.completed,
-        'الميزانية': reportsData.campaigns.budget,
-      },
-      {
-        'الفئة': 'الفريق',
-        'إجمالي': reportsData.team.total,
-        'الحاضرون': reportsData.team.present,
-        'الغائبون': reportsData.team.absent,
-        'الإنتاجية %': reportsData.team.productivity,
-      },
+      { 'البيان': 'العملاء', 'الإجمالي': stats.totalClients, 'النشطون': stats.activeClients },
+      { 'البيان': 'المالية', 'الإيرادات': stats.totalRevenue, 'صافي الربح': stats.netProfit },
     ];
-
-    exportToExcel(data, `company-report-${Date.now()}`, 'تقرير الشركة');
-
-    toast({
-      title: 'تم التصدير',
-      description: 'تم تصدير التقرير بصيغة Excel بنجاح',
-    });
+    exportToExcel(data, `xfuse-report-${Date.now()}`, 'التقرير الشامل');
+    toast({ title: 'تم التصدير بنجاح', description: 'تم تصدير التقرير بصيغة Excel' });
   };
 
-  const handleExportCSV = () => {
-    const data = [
-      {
-        'الفئة': 'العملاء',
-        'إجمالي': reportsData.clients.total,
-        'النشطون': reportsData.clients.active,
-        'الجدد': reportsData.clients.new,
-      },
-      {
-        'الفئة': 'الإيرادات',
-        'إجمالي': reportsData.revenue.total,
-        'هذا الشهر': reportsData.revenue.thisMonth,
-        'النمو %': reportsData.revenue.growth,
-      },
-    ];
+  if (statsLoading || financialLoading) {
+    return (
+      <div className="flex h-[calc(100vh-200px)] items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
+          <p className="mt-4 text-muted-foreground">جاري تحميل التقارير...</p>
+        </div>
+      </div>
+    );
+  }
 
-    exportToCSV(data, `company-report-${Date.now()}`);
-
-    toast({
-      title: 'تم التصدير',
-      description: 'تم تصدير التقرير بصيغة CSV بنجاح',
-    });
-  };
-
-  // Mock data - سيتم استبداله ببيانات حقيقية من API
-  const reportsData = {
-    clients: {
-      total: 48,
-      new: 12,
-      active: 35,
-      converted: 8,
-    },
-    revenue: {
-      total: 125000,
-      thisMonth: 45000,
-      lastMonth: 38000,
-      growth: 18.4,
-    },
-    campaigns: {
-      total: 24,
-      active: 15,
-      completed: 9,
-      budget: 85000,
-      spent: 67000,
-    },
-    team: {
-      total: 15,
-      present: 13,
-      absent: 2,
-      productivity: 87,
-    },
-  };
-
-  const monthlyData = [
-    { month: 'يناير', revenue: 32000, clients: 8 },
-    { month: 'فبراير', revenue: 28000, clients: 6 },
-    { month: 'مارس', revenue: 38000, clients: 10 },
-    { month: 'أبريل', revenue: 45000, clients: 12 },
-  ];
+  if (statsError) {
+    return (
+      <div className="flex h-[calc(100vh-200px)] items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600">حدث خطأ أثناء تحميل التقارير</p>
+          <p className="text-sm text-muted-foreground">{statsError}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="التقارير والإحصائيات"
-        description="تقارير شاملة عن أداء الشركة"
+        description="تقارير شاملة عن أداء الشركة مع بيانات حقيقية"
       >
-        <div className="flex gap-2">
-          <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="اختر الفترة" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="week">هذا الأسبوع</SelectItem>
-              <SelectItem value="month">هذا الشهر</SelectItem>
-              <SelectItem value="quarter">هذا الربع</SelectItem>
-              <SelectItem value="year">هذا العام</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/team-performance">
+            <Button variant="outline" className="gap-2">
+              <BarChart3 className="h-4 w-4" />
+              تقارير أداء الفريق
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+          <ReportFiltersComponent filters={filters} onFiltersChange={setFilters} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button>
@@ -215,419 +131,201 @@ export default function ReportsPage() {
                 <FileText className="ml-2 h-4 w-4 text-green-600" />
                 تصدير Excel
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleExportCSV}>
-                <FileText className="ml-2 h-4 w-4 text-blue-600" />
-                تصدير CSV
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </PageHeader>
 
-      {/* Overview Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">إجمالي العملاء</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{reportsData.clients.total}</div>
-            <p className="text-xs text-muted-foreground">
-              +{reportsData.clients.new} عميل جديد هذا الشهر
-            </p>
-          </CardContent>
-        </Card>
+      {stats && (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="إجمالي العملاء"
+            value={stats.totalClients}
+            description={`${stats.newClients} عميل جديد`}
+            icon={Users}
+            change={stats.newClients > 0 ? 10 : 0}
+            trend={stats.newClients > 0 ? 'up' : 'neutral'}
+          />
+          <StatCard
+            title="إجمالي الإيرادات"
+            value={`${stats.totalRevenue.toLocaleString()} جنيه`}
+            description={`هامش ${stats.profitMargin.toFixed(1)}%`}
+            icon={DollarSign}
+            change={stats.profitMargin}
+            trend={stats.profitMargin > 0 ? 'up' : 'down'}
+            valueClassName="text-green-600"
+          />
+          <StatCard
+            title="الفواتير المعلقة"
+            value={stats.pendingInvoices}
+            description={`${stats.totalPendingAmount.toLocaleString()} جنيه`}
+            icon={FileText}
+          />
+          <StatCard
+            title="معدل الحضور"
+            value={`${stats.attendanceRate.toFixed(1)}%`}
+            description={`${stats.presentToday} من ${stats.totalEmployees}`}
+            icon={UserCheck}
+            trend={stats.attendanceRate >= 85 ? 'up' : 'down'}
+          />
+        </div>
+      )}
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">الإيرادات</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              ${reportsData.revenue.total.toLocaleString()}
-            </div>
-            <p className="text-xs text-green-600 flex items-center">
-              <TrendingUp className="ml-1 h-3 w-3" />
-              +{reportsData.revenue.growth}% عن الشهر الماضي
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">الحملات</CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{reportsData.campaigns.total}</div>
-            <p className="text-xs text-muted-foreground">
-              {reportsData.campaigns.active} حملة نشطة
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">إنتاجية الفريق</CardTitle>
-            <BarChart3 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{reportsData.team.productivity}%</div>
-            <p className="text-xs text-muted-foreground">
-              {reportsData.team.present} من {reportsData.team.total} حاضر اليوم
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Reports Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview">نظرة عامة</TabsTrigger>
           <TabsTrigger value="financial">المالية</TabsTrigger>
           <TabsTrigger value="clients">العملاء</TabsTrigger>
-          <TabsTrigger value="performance">الأداء</TabsTrigger>
+          <TabsTrigger value="attendance">الحضور</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>الإيرادات الشهرية</CardTitle>
-                <CardDescription>إيرادات آخر 4 أشهر</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {monthlyData.map((item, index) => (
-                    <div key={index} className="space-y-2">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-medium">{item.month}</span>
-                        <span className="font-bold">
-                          ${item.revenue.toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                        <div
-                          className="h-full bg-primary"
-                          style={{
-                            width: `${(item.revenue / 50000) * 100}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>العملاء الجدد</CardTitle>
-                <CardDescription>عملاء جدد آخر 4 أشهر</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {monthlyData.map((item, index) => (
-                    <div key={index} className="flex items-center justify-between">
-                      <span className="text-sm font-medium">{item.month}</span>
-                      <div className="flex items-center gap-2">
-                        <div className="h-2 w-24 overflow-hidden rounded-full bg-secondary">
-                          <div
-                            className="h-full bg-green-600"
-                            style={{
-                              width: `${(item.clients / 15) * 100}%`,
-                            }}
-                          />
-                        </div>
-                        <span className="text-sm font-bold">{item.clients}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+            {stats && (
+              <>
+                <ChartCard
+                  title="ملخص المالية"
+                  description="الإيرادات والمصروفات والربح"
+                  type="bar"
+                  data={[
+                    { name: 'الإيرادات', value: stats.totalRevenue },
+                    { name: 'المصروفات', value: stats.totalExpenses },
+                    { name: 'الربح', value: stats.netProfit },
+                  ]}
+                  dataKey="value"
+                  xAxisKey="name"
+                  colors={['#10b981', '#ef4444', '#3b82f6']}
+                />
+                <ChartCard
+                  title="حالة الفواتير"
+                  description="توزيع الفواتير حسب الحالة"
+                  type="pie"
+                  data={[
+                    { name: 'مدفوعة', value: stats.paidInvoices },
+                    { name: 'معلقة', value: stats.pendingInvoices },
+                    { name: 'متأخرة', value: stats.overdueInvoices },
+                  ]}
+                  dataKey="value"
+                  colors={['#10b981', '#f59e0b', '#ef4444']}
+                />
+              </>
+            )}
           </div>
+        </TabsContent>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>ملخص الأداء</CardTitle>
-              <CardDescription>إحصائيات الأداء الشامل</CardDescription>
-            </CardHeader>
-            <CardContent>
+        <TabsContent value="financial" className="space-y-4">
+          {financialReport && (
+            <>
               <div className="grid gap-4 md:grid-cols-3">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">
-                      معدل التحويل
-                    </span>
-                    <span className="text-lg font-bold">
-                      {(
-                        (reportsData.clients.converted /
-                          reportsData.clients.total) *
-                        100
-                      ).toFixed(1)}
-                      %
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                    <div
-                      className="h-full bg-green-600"
-                      style={{
-                        width: `${
-                          (reportsData.clients.converted /
-                            reportsData.clients.total) *
-                          100
-                        }%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">
-                      ميزانية الحملات
-                    </span>
-                    <span className="text-lg font-bold">
-                      {(
-                        (reportsData.campaigns.spent /
-                          reportsData.campaigns.budget) *
-                        100
-                      ).toFixed(0)}
-                      %
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                    <div
-                      className="h-full bg-orange-600"
-                      style={{
-                        width: `${
-                          (reportsData.campaigns.spent /
-                            reportsData.campaigns.budget) *
-                          100
-                        }%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">
-                      العملاء النشطون
-                    </span>
-                    <span className="text-lg font-bold">
-                      {(
-                        (reportsData.clients.active /
-                          reportsData.clients.total) *
-                        100
-                      ).toFixed(0)}
-                      %
-                    </span>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                    <div
-                      className="h-full bg-blue-600"
-                      style={{
-                        width: `${
-                          (reportsData.clients.active /
-                            reportsData.clients.total) *
-                          100
-                        }%`,
-                      }}
-                    />
-                  </div>
-                </div>
+                <StatCard
+                  title="إجمالي الإيرادات"
+                  value={`${financialReport.summary.totalRevenue.toLocaleString()} جنيه`}
+                  icon={TrendingUp}
+                  valueClassName="text-green-600"
+                />
+                <StatCard
+                  title="إجمالي المصروفات"
+                  value={`${financialReport.summary.totalExpenses.toLocaleString()} جنيه`}
+                  icon={TrendingDown}
+                  valueClassName="text-red-600"
+                />
+                <StatCard
+                  title="صافي الربح"
+                  value={`${financialReport.summary.netProfit.toLocaleString()} جنيه`}
+                  icon={DollarSign}
+                  valueClassName="text-blue-600"
+                />
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
 
-        <TabsContent value="financial">
-          <Card>
-            <CardHeader>
-              <CardTitle>التقارير المالية</CardTitle>
-              <CardDescription>تقارير مفصلة للإيرادات والمصروفات</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="rounded-lg border p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          إيرادات هذا الشهر
-                        </p>
-                        <p className="text-3xl font-bold text-green-600">
-                          ${reportsData.revenue.thisMonth.toLocaleString()}
-                        </p>
-                      </div>
-                      <TrendingUp className="h-8 w-8 text-green-600" />
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border p-6">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          إيرادات الشهر الماضي
-                        </p>
-                        <p className="text-3xl font-bold">
-                          ${reportsData.revenue.lastMonth.toLocaleString()}
-                        </p>
-                      </div>
-                      <Calendar className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-center text-muted-foreground py-10">
-                  سيتم إضافة الرسوم البيانية المالية التفصيلية قريباً
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="clients">
-          <Card>
-            <CardHeader>
-              <CardTitle>تقارير العملاء</CardTitle>
-              <CardDescription>إحصائيات وتحليلات العملاء</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="rounded-lg border p-6 text-center">
-                  <p className="text-sm text-muted-foreground">عملاء نشطون</p>
-                  <p className="text-4xl font-bold text-green-600">
-                    {reportsData.clients.active}
-                  </p>
-                </div>
-                <div className="rounded-lg border p-6 text-center">
-                  <p className="text-sm text-muted-foreground">عملاء جدد</p>
-                  <p className="text-4xl font-bold text-blue-600">
-                    {reportsData.clients.new}
-                  </p>
-                </div>
-                <div className="rounded-lg border p-6 text-center">
-                  <p className="text-sm text-muted-foreground">عملاء محولون</p>
-                  <p className="text-4xl font-bold text-purple-600">
-                    {reportsData.clients.converted}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="performance">
-          <Card>
-            <CardHeader>
-              <CardTitle>تقارير الأداء</CardTitle>
-              <CardDescription>أداء الفريق والحملات</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="rounded-lg border p-6">
-                  <h3 className="mb-4 font-semibold">أداء الفريق</h3>
+              <Card>
+                <CardHeader>
+                  <CardTitle>ملخص الفواتير والصفقات</CardTitle>
+                </CardHeader>
+                <CardContent>
                   <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <p className="text-sm text-muted-foreground">
-                        إنتاجية الفريق
-                      </p>
-                      <p className="text-2xl font-bold">
-                        {reportsData.team.productivity}%
-                      </p>
+                    <div className="space-y-3">
+                      <h4 className="font-semibold">الفواتير</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">إجمالي:</span>
+                          <span className="font-medium">{financialReport.invoices.total}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">المدفوعة:</span>
+                          <span className="font-medium text-green-600">{financialReport.invoices.paid}</span>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">
-                        معدل الحضور
-                      </p>
-                      <p className="text-2xl font-bold">
-                        {(
-                          (reportsData.team.present / reportsData.team.total) *
-                          100
-                        ).toFixed(0)}
-                        %
-                      </p>
+                    <div className="space-y-3">
+                      <h4 className="font-semibold">الصفقات</h4>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">إجمالي:</span>
+                          <span className="font-medium">{financialReport.deals.total}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">معدل النجاح:</span>
+                          <span className="font-medium text-blue-600">
+                            {financialReport.deals.conversionRate.toFixed(1)}%
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </TabsContent>
 
-                <div className="rounded-lg border p-6">
-                  <h3 className="mb-4 font-semibold">أداء الحملات</h3>
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <p className="text-sm text-muted-foreground">
-                        معدل إنجاز الحملات
-                      </p>
-                      <p className="text-2xl font-bold">
-                        {(
-                          (reportsData.campaigns.completed /
-                            reportsData.campaigns.total) *
-                          100
-                        ).toFixed(0)}
-                        %
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">
-                        كفاءة الميزانية
-                      </p>
-                      <p className="text-2xl font-bold">
-                        {(
-                          (reportsData.campaigns.spent /
-                            reportsData.campaigns.budget) *
-                          100
-                        ).toFixed(0)}
-                        %
-                      </p>
-                    </div>
-                  </div>
-                </div>
+        <TabsContent value="clients" className="space-y-4">
+          {stats && (
+            <>
+              <div className="grid gap-4 md:grid-cols-4">
+                <StatCard title="إجمالي" value={stats.totalClients} icon={Users} />
+                <StatCard title="نشطون" value={stats.activeClients} icon={Users} valueClassName="text-green-600" />
+                <StatCard title="جدد" value={stats.newClients} icon={Users} valueClassName="text-blue-600" />
+                <StatCard title="محولون" value={stats.convertedClients} icon={Target} valueClassName="text-purple-600" />
               </div>
-            </CardContent>
-          </Card>
+              <ChartCard
+                title="توزيع العملاء"
+                type="bar"
+                data={[
+                  { name: 'نشط', value: stats.activeClients },
+                  { name: 'جديد', value: stats.newClients },
+                  { name: 'محول', value: stats.convertedClients },
+                ]}
+                dataKey="value"
+                xAxisKey="name"
+              />
+            </>
+          )}
+        </TabsContent>
+
+        <TabsContent value="attendance" className="space-y-4">
+          {stats && (
+            <>
+              <div className="grid gap-4 md:grid-cols-4">
+                <StatCard title="الموظفين" value={stats.totalEmployees} icon={Users} />
+                <StatCard title="حاضر" value={stats.presentToday} icon={UserCheck} valueClassName="text-green-600" />
+                <StatCard title="غائب" value={stats.absentToday} icon={Users} valueClassName="text-red-600" />
+                <StatCard title="متأخر" value={stats.lateToday} icon={Users} valueClassName="text-yellow-600" />
+              </div>
+              <ChartCard
+                title="حالة الحضور اليوم"
+                type="pie"
+                data={[
+                  { name: 'حاضر', value: stats.presentToday },
+                  { name: 'غائب', value: stats.absentToday },
+                  { name: 'متأخر', value: stats.lateToday },
+                ]}
+                dataKey="value"
+                colors={['#10b981', '#ef4444', '#f59e0b']}
+              />
+            </>
+          )}
         </TabsContent>
       </Tabs>
-
-      {/* Quick Reports */}
-      <Card>
-        <CardHeader>
-          <CardTitle>تقارير سريعة</CardTitle>
-          <CardDescription>اختر تقريراً لتصديره</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-3 md:grid-cols-3">
-            <Button variant="outline" className="justify-start">
-              <FileText className="ml-2 h-4 w-4" />
-              تقرير العملاء الشامل
-            </Button>
-            <Button variant="outline" className="justify-start">
-              <FileText className="ml-2 h-4 w-4" />
-              تقرير الإيرادات الشهري
-            </Button>
-            <Button variant="outline" className="justify-start">
-              <FileText className="ml-2 h-4 w-4" />
-              تقرير أداء الحملات
-            </Button>
-            <Button variant="outline" className="justify-start">
-              <FileText className="ml-2 h-4 w-4" />
-              تقرير حضور الموظفين
-            </Button>
-            <Button variant="outline" className="justify-start">
-              <FileText className="ml-2 h-4 w-4" />
-              تقرير المصروفات
-            </Button>
-            <Button variant="outline" className="justify-start">
-              <FileText className="ml-2 h-4 w-4" />
-              تقرير المبيعات
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

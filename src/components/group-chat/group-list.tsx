@@ -58,27 +58,10 @@ export function GroupList({ selectedGroupId, onSelectGroup, refreshKey }: GroupL
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      // Get groups where user is a member
-      const { data: memberGroups, error: memberError } = await supabase
-        .from('group_members')
-        .select('group_id')
-        .eq('user_id', user.id);
-
-      if (memberError) throw memberError;
-
-      const groupIds = memberGroups?.map(m => m.group_id) || [];
-
-      if (groupIds.length === 0) {
-        setGroups([]);
-        setLoading(false);
-        return;
-      }
-
-      // Get group details
+      // Get ALL groups (no filtering - الكل يشوف كل المجموعات)
       const { data: groupData, error: groupError } = await supabase
         .from('group_conversations')
         .select('*')
-        .in('id', groupIds)
         .order('updated_at', { ascending: false });
 
       if (groupError) throw groupError;
@@ -115,7 +98,7 @@ export function GroupList({ selectedGroupId, onSelectGroup, refreshKey }: GroupL
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="text-gray-500">جاري التحميل...</div>
+        <div className="text-slate-600 dark:text-gray-500">جاري التحميل...</div>
       </div>
     );
   }
@@ -123,8 +106,8 @@ export function GroupList({ selectedGroupId, onSelectGroup, refreshKey }: GroupL
   if (groups.length === 0) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="text-center text-gray-500">
-          <Users className="w-12 h-12 mx-auto mb-2 text-gray-600" />
+        <div className="text-center text-slate-600 dark:text-gray-500">
+          <Users className="w-12 h-12 mx-auto mb-2 text-slate-500 dark:text-gray-600" />
           <p>لا توجد مجموعات</p>
         </div>
       </div>
@@ -138,8 +121,8 @@ export function GroupList({ selectedGroupId, onSelectGroup, refreshKey }: GroupL
           key={group.id}
           onClick={() => onSelectGroup(group.id)}
           className={cn(
-            "w-full p-4 text-right border-b border-gray-800 hover:bg-gray-800/50 transition-colors",
-            selectedGroupId === group.id && "bg-gray-800"
+            "w-full p-4 text-right border-b border-slate-200 dark:border-gray-800 hover:bg-slate-100 dark:hover:bg-gray-800/50 transition-colors",
+            selectedGroupId === group.id && "bg-slate-200 dark:bg-gray-800"
           )}
         >
           <div className="flex items-start gap-3">
@@ -148,20 +131,20 @@ export function GroupList({ selectedGroupId, onSelectGroup, refreshKey }: GroupL
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between mb-1">
-                <h3 className="font-semibold text-white truncate">{group.name}</h3>
+                <h3 className="font-semibold text-slate-900 dark:text-white truncate">{group.name}</h3>
                 {group.lastMessage && (
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-slate-500 dark:text-gray-500">
                     {new Date(group.lastMessage.created_at).toLocaleDateString('ar')}
                   </span>
                 )}
               </div>
               {group.lastMessage && (
-                <p className="text-sm text-gray-400 truncate">
+                <p className="text-sm text-slate-600 dark:text-gray-400 truncate">
                   {group.lastMessage.text}
                 </p>
               )}
               {!group.lastMessage && group.description && (
-                <p className="text-sm text-gray-500 truncate">
+                <p className="text-sm text-slate-500 dark:text-gray-500 truncate">
                   {group.description}
                 </p>
               )}

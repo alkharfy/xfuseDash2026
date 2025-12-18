@@ -24,11 +24,15 @@ import { ReviewsSection } from './reviews-section';
 import { ServicesTab } from './services-tab';
 import { NotesTab } from './notes-tab';
 import { PageHeader } from '@/components/layout/page-header';
-import { WhatsAppTab } from './whatsapp-tab';
 import { ImportantClientDataSection } from './important-client-data-section';
 import { ClientTimeline } from './client-timeline';
 import { EditClientDialog } from '../edit-client-dialog';
 import { ClientCompletionChecklist } from '../client-completion-checklist';
+import { DealsTab } from './deals-tab';
+import { InvoicesTab } from './invoices-tab';
+import { FinancialServicesTab } from './financial-services-tab';
+import { LifecycleStageControl } from './lifecycle-stage-control';
+import { PRSection } from './pr-section';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -139,7 +143,14 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div className="space-y-2">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Lifecycle Stage Badge */}
+              <LifecycleStageControl
+                clientId={client.id}
+                currentStage={client.lifecycle_stage}
+                userRole={currentUser.role}
+                rejectionReason={client.rejection_reason}
+              />
               {getStatusBadge(client.status)}
               {getStatusBadge(client.transfer_status)}
             </div>
@@ -246,11 +257,14 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-5 lg:w-fit">
+        <TabsList className="grid w-full grid-cols-8 lg:w-fit">
           <TabsTrigger value="sections">الأقسام</TabsTrigger>
+          <TabsTrigger value="follow-up">المتابعة</TabsTrigger>
+          <TabsTrigger value="deals">الصفقات</TabsTrigger>
+          <TabsTrigger value="invoices">الفواتير</TabsTrigger>
+          <TabsTrigger value="financial-services">الخدمات المالية</TabsTrigger>
           <TabsTrigger value="services">الخدمات</TabsTrigger>
           <TabsTrigger value="timeline">السجل الزمني</TabsTrigger>
-          <TabsTrigger value="whatsapp">واتساب</TabsTrigger>
           <TabsTrigger value="notes">الملاحظات</TabsTrigger>
         </TabsList>
 
@@ -300,6 +314,18 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
                     <div>
                       <p className="text-muted-foreground">مجال العمل</p>
                       <p className="font-medium">{client.business_field}</p>
+                    </div>
+                  )}
+                  {(client as any).moderator && (
+                    <div>
+                      <p className="text-muted-foreground">المودريتور المسؤول</p>
+                      <p className="font-medium">{(client as any).moderator.name}</p>
+                    </div>
+                  )}
+                  {(client as any).follow_up_owner && (
+                    <div>
+                      <p className="text-muted-foreground">شخص المتابعة</p>
+                      <p className="font-medium">{(client as any).follow_up_owner.name}</p>
                     </div>
                   )}
                   {client.pr_status && (
@@ -352,14 +378,29 @@ export function ClientDetailView({ client, currentUser }: ClientDetailViewProps)
           </div>
         </TabsContent>
 
+        {/* Follow-up Tab (NEW) */}
+        <TabsContent value="follow-up">
+          <PRSection client={client} currentUser={currentUser} />
+        </TabsContent>
+
+        {/* Deals Tab */}
+        <TabsContent value="deals">
+          <DealsTab client={client} currentUser={currentUser} />
+        </TabsContent>
+
+        {/* Invoices Tab */}
+        <TabsContent value="invoices">
+          <InvoicesTab client={client} currentUser={currentUser} />
+        </TabsContent>
+
+        {/* Financial Services Tab */}
+        <TabsContent value="financial-services">
+          <FinancialServicesTab client={client} currentUser={currentUser} />
+        </TabsContent>
+
         {/* Services Tab */}
         <TabsContent value="services">
           <ServicesTab client={client} currentUser={currentUser} />
-        </TabsContent>
-        
-        {/* WhatsApp Tab */}
-        <TabsContent value="whatsapp">
-          <WhatsAppTab client={client} currentUser={currentUser} />
         </TabsContent>
 
         {/* Timeline Tab */}

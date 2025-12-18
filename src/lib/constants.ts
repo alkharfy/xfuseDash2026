@@ -6,17 +6,11 @@ import {
   Briefcase,
   UserCheck,
   FileText,
-  Palette,
-  PenSquare,
   Megaphone,
-  BookUser,
-  ShieldCheck,
   Building,
   Bell,
-  MessageSquare,
   Settings,
   Presentation,
-  Banknote,
   GraduationCap,
   User,
   Sparkles,
@@ -51,7 +45,7 @@ export const navItems: NavItemGroup[] = [
     items: [
       { title: 'المستخدمون', href: '/users', icon: Users },
       { title: 'الحضور', href: '/attendance', icon: UserCheck },
-      { title: 'المالية', href: '/transactions', icon: Banknote },
+      { title: 'التقارير اليومية', href: '/daily-reports', icon: FileText },
       { title: 'الحسابات', href: '/accounts', icon: Building },
       { title: 'الكورسات', href: '/courses', icon: GraduationCap },
     ],
@@ -62,13 +56,14 @@ export const navItems: NavItemGroup[] = [
       { title: 'الميديا باير', href: '/media-buyer', icon: Megaphone },
       { title: 'رؤى إعلانية', href: '/ad-insights', icon: TrendingUp, roles: ['admin', 'media_buyer'] },
       { title: 'التقارير', href: '/reports', icon: Presentation },
+      { title: 'تقارير أداء الفريق', href: '/team-performance', icon: BarChart3, roles: ['admin', 'moderator'] },
     ],
   },
   {
     title: 'التواصل',
     items: [
         { title: 'الإشعارات', href: '/notifications', icon: Bell },
-        { title: 'المحادثات', href: '/chat', icon: MessageSquare },
+        { title: 'المحادثات الجماعية', href: '/group-chat', icon: Users },
     ]
   },
   {

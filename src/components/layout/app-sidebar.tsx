@@ -76,17 +76,17 @@ export function AppSidebar({ user }: { user: User | null }) {
   return (
     <Sidebar collapsible="icon" side="right">
       <SidebarHeader>
-        <div className="flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" className="h-8 w-8 text-primary">
+        <div className="flex items-center gap-2 px-2">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" className="h-8 w-8 text-primary shrink-0">
                 <rect width="256" height="256" fill="none" />
                 <path d="M128,24a104,104,0,1,0,104,104A104.2,104.2,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z" opacity="0.2" />
                 <path d="M208.2,78.2a88.1,88.1,0,0,0-109-29.4L133.5,83.1a32,32,0,0,1,38.3,46.1l35.6,35.6a88.2,88.2,0,0,0,.8-86.6Z" fill="currentColor" className="text-primary" />
                 <path d="M47.8,177.8a88.1,88.1,0,0,0,109,29.4L122.5,172.9a32,32,0,0,1-38.3-46.1L48.6,91.2a88.2,88.2,0,0,0-.8,86.6Z" fill="currentColor" className="text-accent" />
             </svg>
            <div className="group-data-[collapsed=icon]:hidden">
-              <h1 className="text-xl font-semibold">XFuse</h1>
+              <h1 className="text-lg sm:text-xl font-semibold">XFuse</h1>
            </div>
-          <SidebarTrigger className="ml-auto" />
+          <SidebarTrigger className="mr-auto md:ml-auto md:mr-0" />
         </div>
       </SidebarHeader>
       <SidebarContent>

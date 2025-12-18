@@ -196,50 +196,7 @@ CREATE TABLE accounts (
   created_by UUID NOT NULL REFERENCES users(id)
 );
 
--- 8. WhatsApp Messages Table
-CREATE TABLE whatsapp_messages (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  whatsapp_message_id TEXT,
-  client_id UUID REFERENCES clients(id) ON DELETE SET NULL,
-  to_phone TEXT,
-  from_phone TEXT,
-  direction TEXT CHECK (direction IN ('outgoing', 'incoming')),
-  template_name TEXT,
-  message_body TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('pending', 'sent', 'delivered', 'read', 'failed', 'received')),
-  sent_at TIMESTAMPTZ,
-  received_at TIMESTAMPTZ,
-  sent_by UUID REFERENCES users(id),
-  sent_by_name TEXT,
-  error_message TEXT,
-  message_type TEXT NOT NULL CHECK (message_type IN ('text', 'template', 'media', 'image', 'document', 'audio', 'video')),
-  media_url TEXT,
-  timestamp TIMESTAMPTZ,
-  metadata JSONB,
-  delivered_at TIMESTAMPTZ,
-  read_at TIMESTAMPTZ,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE INDEX idx_whatsapp_client_id ON whatsapp_messages(client_id);
-CREATE INDEX idx_whatsapp_direction ON whatsapp_messages(direction);
-CREATE INDEX idx_whatsapp_created_at ON whatsapp_messages(created_at DESC);
-
--- 9. WhatsApp Templates Table
-CREATE TABLE whatsapp_templates (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  name TEXT UNIQUE NOT NULL,
-  body TEXT NOT NULL,
-  category TEXT NOT NULL CHECK (category IN ('marketing', 'utility', 'authentication', 'followup')),
-  variables TEXT[],
-  language TEXT NOT NULL CHECK (language IN ('ar', 'en')),
-  created_at TIMESTAMPTZ DEFAULT NOW(),
-  created_by UUID NOT NULL REFERENCES users(id),
-  is_active BOOLEAN DEFAULT true,
-  usage_count INTEGER DEFAULT 0
-);
-
--- 10. Chats Table
+-- 8. Chats Table
 CREATE TABLE chats (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   name TEXT,
@@ -426,7 +383,6 @@ COMMENT ON TABLE users IS 'جدول المستخدمين - يحتوي على 9 �
 COMMENT ON TABLE clients IS 'جدول العملاء - الجدول الأساسي في النظام';
 COMMENT ON TABLE notifications IS 'جدول الإشعارات - يدعم Real-time updates';
 COMMENT ON TABLE attendance_records IS 'جدول الحضور والانصراف';
-COMMENT ON TABLE whatsapp_messages IS 'جدول رسائل الواتساب';
 
 -- ========================================
 -- SUCCESS MESSAGE

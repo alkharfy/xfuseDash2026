@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -33,7 +33,14 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { ImportantClientForm } from './important-client-form';
 import { NextStepsModal } from './next-steps-modal';
-import type { Client } from '@/lib/types';
+import type { Client, User } from '@/lib/types';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 // Schema for quick client
 const quickClientSchema = z.object({
@@ -41,6 +48,8 @@ const quickClientSchema = z.object({
   phone: z.string().min(10, 'رقم الهاتف غير صحيح'),
   business_name: z.string().optional(),
   business_field: z.string().optional(),
+  moderator_id: z.string().optional(),
+  follow_up_owner_id: z.string().optional(),
 });
 
 // Schema for important client
@@ -49,6 +58,8 @@ const importantClientSchema = z.object({
   phone: z.string().min(10, 'رقم الهاتف غير صحيح'),
   business_name: z.string().min(2, 'اسم الشركة مطلوب'),
   business_field: z.string().min(2, 'مجال النشاط مطلوب'),
+  moderator_id: z.string().optional(),
+  follow_up_owner_id: z.string().optional(),
   important_data: z.object({
     client_type_category: z.string().optional(),
     brand_name: z.string().optional(),
@@ -117,6 +128,12 @@ export function AddClientDialog() {
   const [showNextSteps, setShowNextSteps] = useState(false);
   const [createdClient, setCreatedClient] = useState<Client | null>(null);
 
+  // Moderators list
+  const [moderators, setModerators] = useState<User[]>([]);
+
+  // Follow-up users list (all active users)
+  const [followUpUsers, setFollowUpUsers] = useState<User[]>([]);
+
   const quickForm = useForm<z.infer<typeof quickClientSchema>>({
     resolver: zodResolver(quickClientSchema),
     defaultValues: {
@@ -124,6 +141,8 @@ export function AddClientDialog() {
       phone: '',
       business_name: '',
       business_field: '',
+      moderator_id: '',
+      follow_up_owner_id: '',
     },
   });
 
@@ -134,6 +153,8 @@ export function AddClientDialog() {
       phone: '',
       business_name: '',
       business_field: '',
+      moderator_id: '',
+      follow_up_owner_id: '',
       important_data: {
         client_type_category: '',
         brand_name: '',
@@ -188,6 +209,40 @@ export function AddClientDialog() {
     },
   });
 
+  // Fetch moderators and follow-up users when dialog opens
+  useEffect(() => {
+    const fetchUsers = async () => {
+      const supabase = createBrowserClient();
+
+      // Fetch moderators
+      const { data: moderatorsData, error: moderatorsError } = await supabase
+        .from('users')
+        .select('id, name, email, role')
+        .eq('role', 'moderator')
+        .eq('active', true)
+        .order('name');
+
+      if (!moderatorsError && moderatorsData) {
+        setModerators(moderatorsData);
+      }
+
+      // Fetch all active users for follow-up
+      const { data: usersData, error: usersError } = await supabase
+        .from('users')
+        .select('id, name, email, role')
+        .eq('active', true)
+        .order('name');
+
+      if (!usersError && usersData) {
+        setFollowUpUsers(usersData);
+      }
+    };
+
+    if (open) {
+      fetchUsers();
+    }
+  }, [open]);
+
   const onSubmitQuick = async (values: z.infer<typeof quickClientSchema>) => {
     setIsLoading(true);
     const supabase = createBrowserClient();
@@ -229,6 +284,8 @@ export function AddClientDialog() {
         phone: values.phone,
         business_name: values.business_name || null,
         business_field: values.business_field || null,
+        moderator_id: values.moderator_id || null,
+        follow_up_owner_id: values.follow_up_owner_id || null,
         registered_by: user.id,
         registered_at: new Date().toISOString(),
         status: 'pending',
@@ -307,6 +364,8 @@ export function AddClientDialog() {
         phone: values.phone,
         business_name: values.business_name,
         business_field: values.business_field,
+        moderator_id: values.moderator_id || null,
+        follow_up_owner_id: values.follow_up_owner_id || null,
         registered_by: user.id,
         registered_at: new Date().toISOString(),
         status: 'pending',
@@ -644,6 +703,56 @@ export function AddClientDialog() {
                       )}
                     />
                   </div>
+
+                  <FormField
+                    control={quickForm.control}
+                    name="moderator_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>المودريتور المسؤول (اختياري)</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="اختر المودريتور المسؤول" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {moderators.map((moderator) => (
+                              <SelectItem key={moderator.id} value={moderator.id}>
+                                {moderator.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={quickForm.control}
+                    name="follow_up_owner_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>شخص المتابعة (اختياري)</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="اختر الشخص المسؤول عن المتابعة" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {followUpUsers.map((user) => (
+                              <SelectItem key={user.id} value={user.id}>
+                                {user.name} ({user.role})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </TabsContent>
 
                 <TabsContent value="ai" className="m-0 space-y-4">
@@ -774,7 +883,7 @@ export function AddClientDialog() {
           <Form {...importantForm}>
             <form onSubmit={importantForm.handleSubmit(onSubmitImportant)} className="flex flex-col flex-1 overflow-hidden">
               <div className="flex-1 overflow-y-auto px-6 py-4">
-                <ImportantClientForm form={importantForm} />
+                <ImportantClientForm form={importantForm} moderators={moderators} followUpUsers={followUpUsers} />
               </div>
 
               <DialogFooter className="pt-4 pb-6 px-6 border-t bg-background">
@@ -1010,7 +1119,7 @@ export function AddClientDialog() {
               ) : (
                 <div className="border-t pt-4">
                   <h3 className="text-sm font-semibold mb-4">البيانات المستخرجة (راجعها وعدّلها)</h3>
-                  <ImportantClientForm form={importantForm} />
+                  <ImportantClientForm form={importantForm} moderators={moderators} followUpUsers={followUpUsers} />
                 </div>
               )}
 

@@ -3,6 +3,7 @@ import { createServerClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { Toaster } from 'sonner';
+import { Providers } from '@/components/providers';
 
 export default async function AppLayout({
   children,
@@ -17,12 +18,16 @@ export default async function AppLayout({
   }
 
   return (
-    <SidebarProvider>
-      <AppSidebar user={user} />
-      <SidebarInset>
-        {children}
-      </SidebarInset>
-      <Toaster position="top-center" richColors closeButton />
-    </SidebarProvider>
+    <Providers>
+      <SidebarProvider defaultOpen={false}>
+        <AppSidebar user={user} />
+        <SidebarInset className="flex flex-col min-h-screen">
+          <div className="flex-1 flex flex-col overflow-hidden">
+            {children}
+          </div>
+        </SidebarInset>
+        <Toaster position="top-center" richColors closeButton />
+      </SidebarProvider>
+    </Providers>
   );
 }

@@ -1,4 +1,5 @@
 import type {Config} from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
 
 export default {
   darkMode: ['class'],
@@ -71,6 +72,19 @@ export default {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      spacing: {
+        'safe-top': 'env(safe-area-inset-top)',
+        'safe-bottom': 'env(safe-area-inset-bottom)',
+        'safe-left': 'env(safe-area-inset-left)',
+        'safe-right': 'env(safe-area-inset-right)',
+      },
+      minHeight: {
+        'touch': '44px',
+        'screen-safe': 'calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom))',
+      },
+      minWidth: {
+        'touch': '44px',
+      },
       keyframes: {
         'accordion-down': {
           from: {
@@ -95,5 +109,11 @@ export default {
       },
     },
   },
-  plugins: [require('tailwindcss-animate'), require('@midudev/tailwind-animations')],
+  plugins: [
+    require('tailwindcss-animate'), 
+    require('@midudev/tailwind-animations'),
+    plugin(function({ addVariant }) {
+      addVariant('comfort', '.comfort &');
+    }),
+  ],
 } satisfies Config;

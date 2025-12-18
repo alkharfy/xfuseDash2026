@@ -43,7 +43,6 @@ const CONTACT_TYPES: { value: ContactType; label: string }[] = [
   { value: 'phone', label: 'مكالمة هاتفية' },
   { value: 'onsite_meeting', label: 'مقابلة في المكتب' },
   { value: 'online_meeting', label: 'اجتماع أونلاين' },
-  { value: 'whatsapp', label: 'واتساب' },
   { value: 'other', label: 'أخرى' },
 ];
 

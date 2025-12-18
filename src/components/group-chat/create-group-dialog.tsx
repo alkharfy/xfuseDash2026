@@ -71,32 +71,32 @@ export function CreateGroupDialog({ open, onOpenChange, onGroupCreated }: Create
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#111111] border-gray-800">
+      <DialogContent className="bg-white dark:bg-[#111111] border-slate-300 dark:border-gray-800">
         <DialogHeader>
-          <DialogTitle className="text-white">إنشاء مجموعة جديدة</DialogTitle>
+          <DialogTitle className="text-slate-900 dark:text-white">إنشاء مجموعة جديدة</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div>
-            <Label htmlFor="name" className="text-white">اسم المجموعة</Label>
+            <Label htmlFor="name" className="text-slate-900 dark:text-white">اسم المجموعة</Label>
             <Input
               id="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="اسم المجموعة..."
-              className="bg-[#1a1a1a] border-gray-800 text-white"
+              className="bg-slate-50 dark:bg-[#1a1a1a] border-slate-300 dark:border-gray-800 text-slate-900 dark:text-white"
               disabled={loading}
             />
           </div>
 
           <div>
-            <Label htmlFor="description" className="text-white">الوصف (اختياري)</Label>
+            <Label htmlFor="description" className="text-slate-900 dark:text-white">الوصف (اختياري)</Label>
             <Textarea
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="وصف المجموعة..."
-              className="bg-[#1a1a1a] border-gray-800 text-white min-h-[100px]"
+              className="bg-slate-50 dark:bg-[#1a1a1a] border-slate-300 dark:border-gray-800 text-slate-900 dark:text-white min-h-[100px]"
               disabled={loading}
             />
           </div>
@@ -106,7 +106,7 @@ export function CreateGroupDialog({ open, onOpenChange, onGroupCreated }: Create
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={loading}
-              className="border-gray-700 text-gray-300"
+              className="border-slate-300 dark:border-gray-700 text-slate-700 dark:text-gray-300"
             >
               إلغاء
             </Button>

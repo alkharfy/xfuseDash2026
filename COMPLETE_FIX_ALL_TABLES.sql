@@ -1,202 +1,181 @@
--- ============================================================
--- 🔧 الحل الشامل - يحذف جميع Policies من جميع الجداول
--- ============================================================
--- هذا الحل يتعامل مع جميع الجداول التي تستخدم get_current_user_id()
--- ============================================================
+-- =====================================================
+-- إصلاح شامل لجميع الجداول - حذف Foreign Keys على created_by
+-- نسخ والصق هذا الكود كاملاً في Supabase SQL Editor
+-- =====================================================
 
--- الخطوة 1: حذف جميع Policies من جميع الجداول المذكورة في الخطأ
--- ============================================================
+-- 1. حذف جميع الجداول المالية القديمة
+DROP TABLE IF EXISTS payment_reminders CASCADE;
+DROP TABLE IF EXISTS invoice_attachments CASCADE;
+DROP TABLE IF EXISTS invoice_payments CASCADE;
+DROP TABLE IF EXISTS invoice_items CASCADE;
+DROP TABLE IF EXISTS client_services CASCADE;
+DROP TABLE IF EXISTS client_invoices CASCADE;
+DROP TABLE IF EXISTS client_deals CASCADE;
 
--- Attendance tables
-DROP POLICY IF EXISTS "attendance_insert_own" ON attendance_records CASCADE;
-DROP POLICY IF EXISTS "attendance_select_own" ON attendance_records CASCADE;
-DROP POLICY IF EXISTS "attendance_update_own" ON attendance_records CASCADE;
-DROP POLICY IF EXISTS "attendance_delete_own" ON attendance_records CASCADE;
+-- =====================================================
+-- 2. إنشاء جميع الجداول من جديد (بدون Foreign Keys على created_by)
+-- =====================================================
 
--- Transactions
-DROP POLICY IF EXISTS "transactions_insert_own_or_admin" ON transactions CASCADE;
-DROP POLICY IF EXISTS "transactions_select_own_or_admin" ON transactions CASCADE;
-DROP POLICY IF EXISTS "transactions_update_own_or_admin" ON transactions CASCADE;
-DROP POLICY IF EXISTS "transactions_delete_own_or_admin" ON transactions CASCADE;
-
--- Notifications
-DROP POLICY IF EXISTS "notifications_insert_own" ON notifications CASCADE;
-DROP POLICY IF EXISTS "notifications_select_own" ON notifications CASCADE;
-DROP POLICY IF EXISTS "notifications_update_own" ON notifications CASCADE;
-DROP POLICY IF EXISTS "notifications_delete_own_or_admin" ON notifications CASCADE;
-
--- Courses
-DROP POLICY IF EXISTS "courses_update_assigned_or_admin" ON courses CASCADE;
-
--- Chats
-DROP POLICY IF EXISTS "chats_select_participants" ON chats CASCADE;
-DROP POLICY IF EXISTS "chats_insert_authenticated" ON chats CASCADE;
-DROP POLICY IF EXISTS "chats_update_participants" ON chats CASCADE;
-DROP POLICY IF EXISTS "chat_messages_select_participants" ON chat_messages CASCADE;
-DROP POLICY IF EXISTS "chat_messages_insert_participants" ON chat_messages CASCADE;
-DROP POLICY IF EXISTS "chat_messages_update_own" ON chat_messages CASCADE;
-DROP POLICY IF EXISTS "chat_messages_delete_own_or_admin" ON chat_messages CASCADE;
-
--- Global Chat Messages
-DROP POLICY IF EXISTS "global_chat_messages_update_own" ON global_chat_messages CASCADE;
-DROP POLICY IF EXISTS "global_chat_messages_delete_own_or_admin" ON global_chat_messages CASCADE;
-
--- Conversations (من نظام المحادثات الجديد)
-DROP POLICY IF EXISTS "conversations_insert" ON conversations CASCADE;
-DROP POLICY IF EXISTS "conversations_select" ON conversations CASCADE;
-DROP POLICY IF EXISTS "conversations_update" ON conversations CASCADE;
-DROP POLICY IF EXISTS "conversations_delete" ON conversations CASCADE;
-DROP POLICY IF EXISTS "authenticated_all_conversations" ON conversations CASCADE;
-DROP POLICY IF EXISTS "conv_select" ON conversations CASCADE;
-DROP POLICY IF EXISTS "conv_insert" ON conversations CASCADE;
-DROP POLICY IF EXISTS "conv_update" ON conversations CASCADE;
-
--- Conversation Participants
-DROP POLICY IF EXISTS "participants_all" ON conversation_participants CASCADE;
-DROP POLICY IF EXISTS "participants_select" ON conversation_participants CASCADE;
-DROP POLICY IF EXISTS "participants_insert" ON conversation_participants CASCADE;
-DROP POLICY IF EXISTS "participants_delete" ON conversation_participants CASCADE;
-DROP POLICY IF EXISTS "authenticated_all_participants" ON conversation_participants CASCADE;
-DROP POLICY IF EXISTS "part_select" ON conversation_participants CASCADE;
-DROP POLICY IF EXISTS "part_insert" ON conversation_participants CASCADE;
-DROP POLICY IF EXISTS "part_delete" ON conversation_participants CASCADE;
-
--- Messages
-DROP POLICY IF EXISTS "messages_select" ON messages CASCADE;
-DROP POLICY IF EXISTS "messages_insert" ON messages CASCADE;
-DROP POLICY IF EXISTS "messages_update" ON messages CASCADE;
-DROP POLICY IF EXISTS "messages_delete" ON messages CASCADE;
-DROP POLICY IF EXISTS "authenticated_all_messages" ON messages CASCADE;
-DROP POLICY IF EXISTS "msg_select" ON messages CASCADE;
-DROP POLICY IF EXISTS "msg_insert" ON messages CASCADE;
-DROP POLICY IF EXISTS "msg_update" ON messages CASCADE;
-
--- الخطوة 2: حذف جميع الدوال القديمة
--- ============================================================
-DROP FUNCTION IF EXISTS get_current_user_id() CASCADE;
-DROP FUNCTION IF EXISTS user_has_conversation_access(uuid) CASCADE;
-DROP FUNCTION IF EXISTS get_user_db_id() CASCADE;
-
--- الخطوة 3: إنشاء الدالة الجديدة الموحدة
--- ============================================================
--- هذه الدالة ستُستخدم في جميع الجداول
-CREATE OR REPLACE FUNCTION get_user_db_id()
-RETURNS uuid AS $$
-  SELECT id FROM users WHERE uid = (auth.uid())::text LIMIT 1;
-$$ LANGUAGE sql SECURITY DEFINER STABLE;
-
-GRANT EXECUTE ON FUNCTION get_user_db_id() TO authenticated;
-GRANT EXECUTE ON FUNCTION get_user_db_id() TO anon;
-GRANT EXECUTE ON FUNCTION get_user_db_id() TO service_role;
-
--- الخطوة 4: تفعيل RLS على الجداول
--- ============================================================
-ALTER TABLE conversations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE conversation_participants ENABLE ROW LEVEL SECURITY;
-ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
-
--- ============================================================
--- الخطوة 5: Conversations Policies (للمحادثات الجديدة فقط)
--- ============================================================
-
-CREATE POLICY "conversations_insert"
-ON conversations FOR INSERT
-TO authenticated
-WITH CHECK (true);
-
-CREATE POLICY "conversations_select"
-ON conversations FOR SELECT
-TO authenticated
-USING (
-  created_by = get_user_db_id()
-  OR
-  EXISTS (
-    SELECT 1 FROM conversation_participants
-    WHERE conversation_participants.conversation_id = conversations.id
-    AND conversation_participants.user_id = get_user_db_id()
-  )
+-- جدول الصفقات
+CREATE TABLE client_deals (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_id UUID NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  deal_name TEXT NOT NULL,
+  expected_value DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  currency TEXT DEFAULT 'USD',
+  deal_stage TEXT CHECK (deal_stage IN ('lead', 'qualified', 'proposal', 'negotiation', 'won', 'lost')),
+  pipeline_stage TEXT NOT NULL DEFAULT 'new' CHECK (
+    pipeline_stage IN ('new', 'contacted', 'gathering_info', 'awaiting_info',
+                       'proposal_sent', 'negotiation', 'deal_agreed',
+                       'active_client', 'completed', 'cancelled')
+  ),
+  probability INTEGER DEFAULT 0 CHECK (probability >= 0 AND probability <= 100),
+  expected_close_date DATE,
+  actual_close_date DATE,
+  description TEXT,
+  rejection_reason TEXT,
+  notes TEXT,
+  created_by UUID,
+  assigned_to UUID,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE POLICY "conversations_update"
-ON conversations FOR UPDATE
-TO authenticated
-USING (
-  EXISTS (
-    SELECT 1 FROM conversation_participants
-    WHERE conversation_participants.conversation_id = conversations.id
-    AND conversation_participants.user_id = get_user_db_id()
-  )
+CREATE INDEX idx_client_deals_client_id ON client_deals(client_id);
+CREATE INDEX idx_client_deals_pipeline_stage ON client_deals(pipeline_stage);
+
+-- جدول الفواتير
+CREATE TABLE client_invoices (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_id UUID NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  deal_id UUID REFERENCES client_deals(id) ON DELETE SET NULL,
+  invoice_number TEXT NOT NULL UNIQUE,
+  invoice_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  due_date DATE NOT NULL,
+  total_amount DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  paid_amount DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  remaining_amount DECIMAL(12, 2) GENERATED ALWAYS AS (total_amount - paid_amount) STORED,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'partial', 'paid', 'overdue', 'cancelled')),
+  payment_terms TEXT,
+  notes TEXT,
+  currency TEXT DEFAULT 'USD',
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  created_by UUID
 );
 
--- ============================================================
--- الخطوة 6: Participants Policies
--- ============================================================
+CREATE INDEX idx_client_invoices_client_id ON client_invoices(client_id);
+CREATE INDEX idx_client_invoices_status ON client_invoices(status);
 
-CREATE POLICY "participants_select"
-ON conversation_participants FOR SELECT
-TO authenticated
-USING (true);
-
-CREATE POLICY "participants_insert"
-ON conversation_participants FOR INSERT
-TO authenticated
-WITH CHECK (true);
-
-CREATE POLICY "participants_delete"
-ON conversation_participants FOR DELETE
-TO authenticated
-USING (user_id = get_user_db_id());
-
--- ============================================================
--- الخطوة 7: Messages Policies
--- ============================================================
-
-CREATE POLICY "messages_select"
-ON messages FOR SELECT
-TO authenticated
-USING (
-  EXISTS (
-    SELECT 1 FROM conversation_participants
-    WHERE conversation_participants.conversation_id = messages.conversation_id
-    AND conversation_participants.user_id = get_user_db_id()
-  )
-  AND deleted_at IS NULL
+-- جدول الخدمات
+CREATE TABLE client_services (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_id UUID NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  service_name TEXT NOT NULL,
+  service_category TEXT NOT NULL,
+  description TEXT,
+  price DECIMAL(12, 2) DEFAULT 0,
+  duration TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'active', 'paused', 'completed', 'cancelled')),
+  start_date DATE,
+  end_date DATE,
+  assigned_to UUID,
+  department TEXT,
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  created_by UUID
 );
 
-CREATE POLICY "messages_insert"
-ON messages FOR INSERT
-TO authenticated
-WITH CHECK (
-  sender_id = get_user_db_id()
-  AND EXISTS (
-    SELECT 1 FROM conversation_participants
-    WHERE conversation_participants.conversation_id = messages.conversation_id
-    AND conversation_participants.user_id = get_user_db_id()
-  )
+CREATE INDEX idx_client_services_client_id ON client_services(client_id);
+CREATE INDEX idx_client_services_status ON client_services(status);
+
+-- جدول بنود الفواتير
+CREATE TABLE invoice_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  invoice_id UUID NOT NULL REFERENCES client_invoices(id) ON DELETE CASCADE,
+  service_id UUID REFERENCES client_services(id) ON DELETE SET NULL,
+  description TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('ads', 'content', 'design', 'social_media', 'strategy', 'video', 'seo', 'email_marketing', 'consulting', 'other')),
+  quantity DECIMAL(10, 2) DEFAULT 1,
+  unit_price DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  total_price DECIMAL(12, 2) GENERATED ALWAYS AS (quantity * unit_price) STORED,
+  budget_allocation INTEGER CHECK (budget_allocation >= 0 AND budget_allocation <= 100),
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE POLICY "messages_update"
-ON messages FOR UPDATE
-TO authenticated
-USING (sender_id = get_user_db_id());
+CREATE INDEX idx_invoice_items_invoice_id ON invoice_items(invoice_id);
 
--- ============================================================
--- الخطوة 8: إعادة إنشاء Policies للجداول الأخرى (اختياري)
--- ============================================================
--- ملاحظة: إذا كنت تريد إعادة تفعيل RLS للجداول الأخرى،
--- ستحتاج إلى إنشاء policies جديدة لها تستخدم get_user_db_id()
--- لكن الآن سنتركها بدون policies لتجنب المشاكل
+-- جدول الدفعات
+CREATE TABLE invoice_payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  invoice_id UUID NOT NULL REFERENCES client_invoices(id) ON DELETE CASCADE,
+  payment_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  amount DECIMAL(12, 2) NOT NULL,
+  payment_method TEXT NOT NULL CHECK (payment_method IN ('cash', 'bank_transfer', 'check', 'credit_card', 'paypal', 'other')),
+  transaction_reference TEXT,
+  notes TEXT,
+  received_by UUID,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  created_by UUID
+);
 
--- التحقق من النتيجة
-SELECT
-  tablename,
-  policyname,
-  cmd
-FROM pg_policies
-WHERE schemaname = 'public'
-  AND tablename IN ('conversations', 'conversation_participants', 'messages')
-ORDER BY tablename, policyname;
+CREATE INDEX idx_invoice_payments_invoice_id ON invoice_payments(invoice_id);
 
--- ============================================================
--- ✅ تم! الآن نظام المحادثات يعمل
--- ============================================================
+-- جدول المرفقات
+CREATE TABLE invoice_attachments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  invoice_id UUID NOT NULL REFERENCES client_invoices(id) ON DELETE CASCADE,
+  payment_id UUID REFERENCES invoice_payments(id) ON DELETE CASCADE,
+  file_name TEXT NOT NULL,
+  file_url TEXT NOT NULL,
+  file_type TEXT NOT NULL,
+  file_size BIGINT,
+  attachment_type TEXT NOT NULL CHECK (attachment_type IN ('invoice_copy', 'payment_receipt', 'screenshot', 'contract', 'proposal', 'other')),
+  uploaded_by UUID,
+  uploaded_at TIMESTAMPTZ DEFAULT NOW(),
+  notes TEXT
+);
+
+CREATE INDEX idx_invoice_attachments_invoice_id ON invoice_attachments(invoice_id);
+
+-- جدول التذكيرات
+CREATE TABLE payment_reminders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  invoice_id UUID NOT NULL REFERENCES client_invoices(id) ON DELETE CASCADE,
+  reminder_date DATE NOT NULL,
+  reminder_type TEXT NOT NULL CHECK (reminder_type IN ('automatic', 'manual')),
+  days_before_due INTEGER,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'dismissed')),
+  sent_at TIMESTAMPTZ,
+  sent_by UUID,
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_payment_reminders_invoice_id ON payment_reminders(invoice_id);
+
+-- RLS Policies
+ALTER TABLE client_deals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE client_invoices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE client_services ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invoice_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invoice_payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invoice_attachments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payment_reminders ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow all" ON client_deals FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON client_invoices FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON client_services FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON invoice_items FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON invoice_payments FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON invoice_attachments FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow all" ON payment_reminders FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+-- Triggers
+CREATE TRIGGER trigger_client_deals_updated_at BEFORE UPDATE ON client_deals FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER trigger_client_invoices_updated_at BEFORE UPDATE ON client_invoices FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER trigger_client_services_updated_at BEFORE UPDATE ON client_services FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ✅ تم! جميع الجداول جاهزة

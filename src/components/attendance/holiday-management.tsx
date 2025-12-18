@@ -1,0 +1,214 @@
+'use client';
+
+import { useState } from 'react';
+import { Holiday, User } from '@/lib/types';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { ar } from 'date-fns/locale';
+import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
+import { createBrowserClient } from '@/lib/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+interface Props {
+  currentUser: User;
+  holidays: Holiday[];
+  onRefetch: () => void;
+}
+
+export default function HolidayManagement({ currentUser, holidays, onRefetch }: Props) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [holidayName, setHolidayName] = useState('');
+  const [holidayDate, setHolidayDate] = useState<Date>();
+  const [holidayDescription, setHolidayDescription] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+  const supabase = createBrowserClient();
+
+  const handleAddHoliday = async () => {
+    if (!holidayName || !holidayDate) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى ملء جميع الحقول المطلوبة',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const { error } = await supabase
+        .from('holidays')
+        .insert({
+          name: holidayName,
+          date: format(holidayDate, 'yyyy-MM-dd'),
+          description: holidayDescription,
+          created_by: currentUser.id,
+        });
+
+      if (error) throw error;
+
+      onRefetch();
+      setDialogOpen(false);
+      setHolidayName('');
+      setHolidayDescription('');
+      setHolidayDate(undefined);
+      toast({
+        title: 'تم الحفظ',
+        description: 'تم إضافة العطلة بنجاح',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'خطأ',
+        description: error.message || 'فشل إضافة العطلة',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذه العطلة؟')) return;
+
+    setIsLoading(true);
+    try {
+      const { error } = await supabase
+        .from('holidays')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      onRefetch();
+      toast({
+        title: 'تم الحذف',
+        description: 'تم حذف العطلة بنجاح',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'خطأ',
+        description: error.message || 'فشل حذف العطلة',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>إدارة العطلات الرسمية</CardTitle>
+            <CardDescription>إضافة وإدارة أيام العطل الرسمية</CardDescription>
+          </div>
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button disabled={isLoading}>
+                <PlusCircle className="h-4 w-4 ml-2" />
+                إضافة عطلة
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>إضافة عطلة رسمية</DialogTitle>
+                <DialogDescription>
+                  قم بإضافة عطلة رسمية للشركة
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="holiday-name">اسم العطلة</Label>
+                  <Input
+                    id="holiday-name"
+                    value={holidayName}
+                    onChange={(e) => setHolidayName(e.target.value)}
+                    placeholder="مثال: عيد الفطر"
+                  />
+                </div>
+
+                <div>
+                  <Label>التاريخ</Label>
+                  <Calendar
+                    mode="single"
+                    selected={holidayDate}
+                    onSelect={setHolidayDate}
+                    locale={ar}
+                    className="rounded-md border mt-2"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="holiday-description">الوصف (اختياري)</Label>
+                  <Textarea
+                    id="holiday-description"
+                    value={holidayDescription}
+                    onChange={(e) => setHolidayDescription(e.target.value)}
+                    placeholder="وصف العطلة..."
+                    rows={3}
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={isLoading}>
+                    إلغاء
+                  </Button>
+                  <Button onClick={handleAddHoliday} disabled={isLoading}>
+                    {isLoading ? 'جاري الحفظ...' : 'حفظ'}
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {holidays.length > 0 ? (
+          <div className="space-y-2">
+            {holidays
+              .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+              .map((holiday) => (
+                <div
+                  key={holiday.id}
+                  className="flex items-center justify-between rounded-lg border p-4"
+                >
+                  <div>
+                    <p className="font-medium">{holiday.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      <CalendarIcon className="inline h-3 w-3 ml-1" />
+                      {format(new Date(holiday.date), 'EEEE، dd MMMM yyyy', { locale: ar })}
+                    </p>
+                    {holiday.description && (
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {holiday.description}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-red-600 hover:bg-red-50"
+                    onClick={() => handleDelete(holiday.id)}
+                    disabled={isLoading}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+          </div>
+        ) : (
+          <div className="py-8 text-center text-muted-foreground">
+            لا توجد عطلات رسمية مسجلة
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

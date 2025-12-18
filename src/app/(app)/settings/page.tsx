@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,10 +31,34 @@ import {
   Save,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { createBrowserClient } from '@/lib/supabase/client';
+import { NotificationPreferencesForm } from '@/components/notifications/notification-preferences-form';
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('general');
+  const [userId, setUserId] = useState<string | null>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    const getUserId = async () => {
+      const supabase = createBrowserClient();
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+
+      if (authUser) {
+        const { data: user } = await supabase
+          .from('users')
+          .select('id')
+          .eq('uid', authUser.id)
+          .single();
+
+        if (user) {
+          setUserId(user.id);
+        }
+      }
+    };
+
+    getUserId();
+  }, []);
 
   const handleSave = () => {
     toast({
@@ -165,73 +189,15 @@ export default function SettingsPage() {
 
         {/* Notifications Settings */}
         <TabsContent value="notifications" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>إعدادات الإشعارات</CardTitle>
-              <CardDescription>
-                تحكم في طريقة استلام الإشعارات
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>إشعارات العملاء الجدد</Label>
-                  <p className="text-sm text-muted-foreground">
-                    تلقي إشعار عند إضافة عميل جديد
-                  </p>
-                </div>
-                <Switch defaultChecked />
-              </div>
-
-              <Separator />
-
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>إشعارات المواعيد</Label>
-                  <p className="text-sm text-muted-foreground">
-                    تذكير بالمواعيد القادمة
-                  </p>
-                </div>
-                <Switch defaultChecked />
-              </div>
-
-              <Separator />
-
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>إشعارات المهام</Label>
-                  <p className="text-sm text-muted-foreground">
-                    تنبيهات عند تعيين مهمة جديدة
-                  </p>
-                </div>
-                <Switch defaultChecked />
-              </div>
-
-              <Separator />
-
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>إشعارات البريد الإلكتروني</Label>
-                  <p className="text-sm text-muted-foreground">
-                    تلقي الإشعارات عبر البريد الإلكتروني
-                  </p>
-                </div>
-                <Switch />
-              </div>
-
-              <Separator />
-
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>إشعارات الجوال</Label>
-                  <p className="text-sm text-muted-foreground">
-                    تلقي إشعارات push على الجوال
-                  </p>
-                </div>
-                <Switch />
-              </div>
-            </CardContent>
-          </Card>
+          {userId ? (
+            <NotificationPreferencesForm userId={userId} />
+          ) : (
+            <Card>
+              <CardContent className="flex items-center justify-center py-12">
+                <p className="text-muted-foreground">جاري التحميل...</p>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         {/* Appearance Settings */}

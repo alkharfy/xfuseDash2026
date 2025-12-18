@@ -35,7 +35,7 @@ const contactTypeIcons: Record<string, React.ReactNode> = {
   phone: <Phone className="h-3 w-3" />,
   onsite_meeting: <Users className="h-3 w-3" />,
   online_meeting: <Video className="h-3 w-3" />,
-  whatsapp: <MessageCircle className="h-3 w-3" />,
+  other: <MessageCircle className="h-3 w-3" />,
 };
 
 const statusIcons: Record<string, React.ReactNode> = {
@@ -156,7 +156,7 @@ export function ClientTimeline({ clientId }: ClientTimelineProps) {
                         {item.metadata.contact_type === 'phone' && 'مكالمة'}
                         {item.metadata.contact_type === 'onsite_meeting' && 'مقابلة'}
                         {item.metadata.contact_type === 'online_meeting' && 'اجتماع أونلاين'}
-                        {item.metadata.contact_type === 'whatsapp' && 'واتساب'}
+                        {item.metadata.contact_type === 'other' && 'أخرى'}
                       </Badge>
                     )}
 

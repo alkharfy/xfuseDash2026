@@ -35,7 +35,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Loader2, Sparkles, Download, ImageIcon } from 'lucide-react';
+import { CalendarIcon, Loader2, Sparkles, Download, ImageIcon, Upload, X, FileImage, FileVideo, File as FileIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -44,6 +44,7 @@ import type { User } from '@supabase/supabase-js';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
 import Image from 'next/image';
+import { useFileUpload } from '@/hooks/supabase/use-file-upload';
 
 // Form Schema
 const ideaFormSchema = z.object({
@@ -100,6 +101,16 @@ const ideaFormSchema = z.object({
   cpl: z.string().optional(),
   roas: z.string().optional(),
   performanceNotes: z.string().optional(),
+
+  // 7. الملفات المرفوعة (صور/فيديوهات)
+  uploadedFiles: z.array(z.object({
+    url: z.string(),
+    path: z.string(),
+    type: z.string(),
+    name: z.string(),
+    size: z.number(),
+    uploaded_at: z.string(),
+  })).optional(),
 });
 
 type IdeaFormValues = z.infer<typeof ideaFormSchema>;
@@ -143,9 +154,18 @@ export function AddIdeaDialog({
   const [promptProvider, setPromptProvider] = useState<'gemini-api' | 'gemini-backup' | 'openrouter-llama' | 'openrouter-deepseek' | 'openrouter-mistral' | 'openrouter-qwen'>('openrouter-llama');
   const [selectedModel, setSelectedModel] = useState<'gemini' | 'flux-dev' | 'flux-schnell' | 'sdxl' | 'sd-3' | 'qwen-image'>('flux-dev');
   const [generatedImages, setGeneratedImages] = useState<Array<{url: string; model: string; generated_at: string; prompt?: string; provider?: string}>>([]);
+  const [uploadedFiles, setUploadedFiles] = useState<Array<{url: string; path: string; type: string; name: string; size: number; uploaded_at: string}>>([]);
   const supabase = createBrowserClient();
   const router = useRouter();
   const isEditing = !!editingEntry;
+
+  // Initialize file upload hook
+  const fileUpload = useFileUpload({
+    bucket: 'creative-assets',
+    path: editingClient?.id ? `clients/${editingClient.id}/ideas` : undefined,
+    allowedTypes: ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime'],
+    maxSize: 100 * 1024 * 1024, // 100MB
+  });
 
   const form = useForm<IdeaFormValues>({
     resolver: zodResolver(ideaFormSchema),
@@ -192,6 +212,7 @@ export function AddIdeaDialog({
       cpl: '',
       roas: '',
       performanceNotes: '',
+      uploadedFiles: [],
     },
   });
 
@@ -257,6 +278,13 @@ export function AddIdeaDialog({
         setGeneratedImages([]);
         setGeneratedPrompt('');
       }
+
+      // تحميل الملفات المرفوعة
+      if (editingEntry.uploaded_files && Array.isArray(editingEntry.uploaded_files)) {
+        setUploadedFiles(editingEntry.uploaded_files);
+      } else {
+        setUploadedFiles([]);
+      }
     } else if (open && !editingEntry) {
       // إعادة تعيين النموذج لإضافة فكرة جديدة
       form.reset({
@@ -305,6 +333,7 @@ export function AddIdeaDialog({
       });
       setGeneratedImages([]);
       setGeneratedPrompt('');
+      setUploadedFiles([]);
     }
   }, [open, editingEntry, editingClient, selectedDate, form]);
 
@@ -420,6 +449,68 @@ export function AddIdeaDialog({
     }
   };
 
+  // Handle file upload
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    if (!editingClient?.id && !form.getValues('clientId')) {
+      toast.error('يجب اختيار العميل أولاً');
+      return;
+    }
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+
+      const result = await fileUpload.upload(file);
+
+      if (result) {
+        const newFile = {
+          url: result.url,
+          path: result.path,
+          type: file.type,
+          name: file.name,
+          size: file.size,
+          uploaded_at: new Date().toISOString(),
+        };
+
+        setUploadedFiles(prev => [...prev, newFile]);
+        toast.success(`تم رفع ${file.name} بنجاح`);
+      }
+    }
+
+    // Reset input
+    event.target.value = '';
+  };
+
+  // Handle file removal
+  const handleRemoveFile = async (fileIndex: number) => {
+    const file = uploadedFiles[fileIndex];
+
+    try {
+      await fileUpload.remove(file.path);
+      setUploadedFiles(prev => prev.filter((_, index) => index !== fileIndex));
+      toast.success('تم حذف الملف بنجاح');
+    } catch (error) {
+      console.error('Error removing file:', error);
+      toast.error('فشل في حذف الملف');
+    }
+  };
+
+  // Get file icon based on type
+  const getFileIcon = (type: string) => {
+    if (type.startsWith('image/')) return <FileImage className="h-4 w-4" />;
+    if (type.startsWith('video/')) return <FileVideo className="h-4 w-4" />;
+    return <FileIcon className="h-4 w-4" />;
+  };
+
+  // Format file size
+  const formatFileSize = (bytes: number): string => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
   const onSubmit = async (values: IdeaFormValues) => {
     try {
       setIsSubmitting(true);
@@ -490,6 +581,7 @@ export function AddIdeaDialog({
         roas: values.roas || null,
         performance_notes: values.performanceNotes || null,
         generated_images: generatedImages.length > 0 ? generatedImages : null,
+        uploaded_files: uploadedFiles.length > 0 ? uploadedFiles : null,
         updated_by: actualUserId,
       };
 
@@ -975,6 +1067,100 @@ export function AddIdeaDialog({
                       )}
                     />
                   </div>
+                </div>
+
+                {/* قسم رفع الصور والفيديوهات */}
+                <div className="space-y-3 mt-6 pt-6 border-t">
+                  <div className="flex items-center justify-between">
+                    <FormLabel className="text-base">رفع الصور والفيديوهات</FormLabel>
+                    <div className="relative">
+                      <input
+                        id="creative-file-upload"
+                        type="file"
+                        multiple
+                        accept="image/*,video/*"
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                        onChange={handleFileUpload}
+                        disabled={fileUpload.isUploading || (!editingClient?.id && !form.watch('clientId'))}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={fileUpload.isUploading || (!editingClient?.id && !form.watch('clientId'))}
+                      >
+                        <Upload className="ml-2 h-4 w-4" />
+                        {fileUpload.isUploading ? 'جاري الرفع...' : 'رفع ملفات'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {fileUpload.isUploading && (
+                    <div className="rounded-lg border p-3 bg-blue-50">
+                      <div className="flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span className="text-sm">جاري رفع الملفات... {fileUpload.progress}%</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {uploadedFiles.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-sm text-muted-foreground">الملفات المرفوعة ({uploadedFiles.length})</p>
+                      <div className="grid gap-2">
+                        {uploadedFiles.map((file, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors"
+                          >
+                            <div className="flex-shrink-0">
+                              {getFileIcon(file.type)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{file.name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {formatFileSize(file.size)} • {file.type.split('/')[0] === 'image' ? 'صورة' : 'فيديو'}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => window.open(file.url, '_blank')}
+                                className="h-8 px-2"
+                              >
+                                <Download className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleRemoveFile(index)}
+                                className="h-8 px-2 text-destructive hover:text-destructive"
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {uploadedFiles.length === 0 && !fileUpload.isUploading && (
+                    <div className="text-center p-6 rounded-lg border border-dashed">
+                      <Upload className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm text-muted-foreground">
+                        {!editingClient?.id && !form.watch('clientId')
+                          ? 'يجب اختيار العميل أولاً لرفع الملفات'
+                          : 'اضغط على "رفع ملفات" لإضافة صور أو فيديوهات'}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        الحد الأقصى: 100 ميجابايت لكل ملف
+                      </p>
+                    </div>
+                  )}
                 </div>
               </TabsContent>
 

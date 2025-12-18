@@ -58,11 +58,11 @@ export default function ProfilePage() {
         const { data } = await supabase
           .from('users')
           .select('*')
-          .eq('id', authUser.id)
+          .eq('uid', authUser.id)
           .single();
         if (data) {
           setCurrentUser(data);
-          setAvatarPreview(data.avatar_url);
+          setAvatarPreview(data.photo_url);
         }
       }
     };

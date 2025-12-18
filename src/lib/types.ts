@@ -24,9 +24,21 @@ export type UserRole =
 
 export type FollowUpStatus = 'new' | 'in_progress' | 'accepted' | 'rejected' | 'angry' | 'has_issue';
 export type FollowUpPriority = 'low' | 'medium' | 'high' | 'vip';
-export type ContactType = 'phone' | 'onsite_meeting' | 'online_meeting' | 'whatsapp' | 'other';
+export type ContactType = 'phone' | 'onsite_meeting' | 'online_meeting' | 'other';
 export type EventStatus = 'scheduled' | 'completed' | 'canceled' | 'no_show' | 'rescheduled';
 export type EventOutcome = 'interested' | 'not_interested' | 'need_thinking' | 'need_proposal' | 'closed_won' | 'closed_lost';
+
+// Lifecycle Stage Types
+export type LifecycleStage = 'lead' | 'follow_up' | 'consultation' | 'subscribed' | 'rejected';
+
+// Interaction Types for Activity Log
+export type InteractionType =
+  | 'phone_call'
+  | 'whatsapp_message'
+  | 'onsite_visit'
+  | 'online_meeting'
+  | 'email'
+  | 'other';
 
 export interface FollowUpEvent {
   id: string;
@@ -120,6 +132,8 @@ export interface User {
   job_title?: string;
   joined_at?: string;
   vacation_days: number;
+  vacation_balance?: number;
+  sick_leave_balance?: number;
   employee_id?: string;
   last_check_in_id?: string;
   updated_at: string;
@@ -128,6 +142,12 @@ export interface User {
 // ========================================
 // ATTENDANCE TYPES
 // ========================================
+
+export type WorkLocation = 'office' | 'remote' | 'client_visit';
+export type AttendanceStatus = 'present' | 'absent' | 'late' | 'half_day' | 'leave';
+export type LeaveType = 'sick' | 'vacation' | 'personal' | 'emergency';
+export type LeaveStatus = 'pending' | 'approved' | 'rejected';
+export type AdjustmentType = 'manual_check_in' | 'manual_check_out' | 'correction' | 'override';
 
 export interface AttendanceRecord {
   id: string;
@@ -149,10 +169,53 @@ export interface Attendance {
   date: string;
   check_in?: string;
   check_out?: string;
-  status: 'present' | 'absent' | 'late' | 'half_day' | 'leave';
+  status: AttendanceStatus;
+  work_location?: WorkLocation;
+  late_minutes: number;
+  overtime_minutes: number;
+  is_late: boolean;
+  auto_checkout: boolean;
+  work_hours?: string;
+  regular_hours?: string;
+  overtime_hours?: string;
+  points: number;
   notes?: string;
   created_at: string;
   updated_at: string;
+  user?: User;
+}
+
+export interface Shift {
+  id: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  check_in_window_start: string;
+  check_in_window_end: string;
+  check_out_time: string;
+  auto_checkout_time: string;
+  is_default: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserShift {
+  id: string;
+  user_id: string;
+  shift_id: string;
+  effective_from: string;
+  effective_to?: string;
+  created_at: string;
+  shift?: Shift;
+}
+
+export interface Holiday {
+  id: string;
+  name: string;
+  date: string;
+  description?: string;
+  created_at: string;
+  created_by?: string;
 }
 
 export interface LeaveRequest {
@@ -160,13 +223,99 @@ export interface LeaveRequest {
   user_id: string;
   start_date: string;
   end_date: string;
-  type: 'sick' | 'vacation' | 'personal' | 'emergency';
+  type: LeaveType;
   reason?: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: LeaveStatus;
+  days_count?: number;
   reviewed_by?: string;
   reviewed_at?: string;
   created_at: string;
   updated_at: string;
+  user?: User;
+  reviewer?: User;
+}
+
+export interface AttendanceAdjustment {
+  id: string;
+  attendance_id: string;
+  adjusted_by: string;
+  adjustment_type: AdjustmentType;
+  reason: string;
+  old_check_in?: string;
+  new_check_in?: string;
+  old_check_out?: string;
+  new_check_out?: string;
+  created_at: string;
+  adjuster?: User;
+}
+
+export interface AttendancePoints {
+  id: string;
+  user_id: string;
+  points: number;
+  reason: string;
+  date: string;
+  created_at: string;
+}
+
+export interface AttendanceStats {
+  total_hours_this_week: number;
+  total_hours_last_week: number;
+  total_hours_this_month: number;
+  total_hours_last_month: number;
+  absence_days_this_month: number;
+  late_count_this_month: number;
+  on_time_count_this_month: number;
+  total_points: number;
+  overtime_hours_this_month: number;
+}
+
+export interface AttendanceSettings {
+  id: string;
+  organization_id?: string;
+  check_in_start_time: string;
+  check_in_end_time: string;
+  shift_start_time: string;
+  shift_end_time: string;
+  late_threshold_minutes: number;
+  early_checkout_threshold_minutes: number;
+  overtime_start_minutes: number;
+  work_days: number[];
+  auto_checkout_enabled: boolean;
+  auto_checkout_time: string;
+  updated_by?: string;
+  updated_at?: string;
+  created_at?: string;
+}
+
+export interface TeamAttendanceStats {
+  punctuality_rate: number;
+  absence_rate: number;
+  remote_work_rate: number;
+  office_work_rate: number;
+  client_visit_rate: number;
+  average_overtime_hours: number;
+  employees_at_risk: {
+    user_id: string;
+    user_name: string;
+    risk_type: 'excessive_overtime' | 'working_off_days' | 'frequent_absences';
+    metric_value: number;
+  }[];
+}
+
+export interface PayrollExportData {
+  user_id: string;
+  user_name: string;
+  employee_id?: string;
+  total_regular_hours: number;
+  total_overtime_hours: number;
+  total_absence_days: number;
+  total_paid_leave_days: number;
+  total_unpaid_leave_days: number;
+  late_days: number;
+  total_points: number;
+  month: string;
+  year: number;
 }
 
 // ========================================
@@ -304,7 +453,7 @@ export interface MarketResearchFile {
 export interface CalendarEntry {
   id: string;
   date: string;
-  platform: 'facebook' | 'instagram' | 'twitter' | 'linkedin' | 'tiktok' | 'youtube' | 'whatsapp';
+  platform: 'facebook' | 'instagram' | 'twitter' | 'linkedin' | 'tiktok' | 'youtube';
   format: 'image' | 'video' | 'carousel' | 'reel' | 'story' | 'text';
   postGoal: string;
   contentPillar: string;
@@ -527,6 +676,10 @@ export interface ActivityLogEntry {
   timestamp: string;
   details?: string;
   changes?: any;
+  // For interaction entries
+  interaction_type?: InteractionType;
+  outcome?: EventOutcome;
+  outcome_notes?: string;
 }
 
 export interface Review {
@@ -571,9 +724,23 @@ export interface Client {
   follow_up_status?: FollowUpStatus;
   follow_up_priority?: FollowUpPriority;
   follow_up_owner_id?: string;
+  follow_up_owner?: {
+    id: string;
+    name: string;
+    email: string;
+  };
   first_contact_at?: string;
   last_follow_up_at?: string;
   next_follow_up_at?: string;
+
+  // Lifecycle Stage fields (NEW)
+  lifecycle_stage?: LifecycleStage;
+  rejection_reason?: string;
+  next_follow_up_date?: string;
+
+  // Pipeline & Deal fields (NEW)
+  pipeline_stage?: PipelineStage;
+  pipeline_notes?: string;
 
   // Nested objects
   basic_info?: BasicInfo;
@@ -619,7 +786,7 @@ export interface Client {
 
 export interface Notification {
   id: string;
-  type: 'new_client' | 'task_assigned' | 'status_update' | 'system';
+  type: 'new_client' | 'task_assigned' | 'status_update' | 'system' | 'message' | 'reminder';
   title: string;
   message: string;
   recipient_id: string;
@@ -632,7 +799,28 @@ export interface Notification {
   action_url?: string;
   sender_id?: string;
   sender_name?: string;
+  priority?: 'low' | 'normal' | 'high' | 'critical';
+  state?: 'unread' | 'read' | 'archived' | 'snoozed';
   metadata?: any;
+}
+
+export interface NotificationPreferences {
+  id: string;
+  user_id: string;
+  in_app_enabled: boolean;
+  email_enabled: boolean;
+  push_enabled: boolean;
+  new_client_enabled: boolean;
+  task_assigned_enabled: boolean;
+  status_update_enabled: boolean;
+  message_enabled: boolean;
+  reminder_enabled: boolean;
+  system_enabled: boolean;
+  digest_frequency?: 'none' | 'daily' | 'weekly';
+  quiet_hours_start?: string;
+  quiet_hours_end?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 // ========================================
@@ -674,45 +862,297 @@ export interface Account {
 }
 
 // ========================================
-// WHATSAPP TYPES
+// FINANCIAL SYSTEM TYPES
 // ========================================
 
-export interface WhatsAppMessage {
+// Deal Stage Types
+export type DealStage =
+  | 'lead'          // عميل محتمل
+  | 'qualified'     // عميل مؤهل
+  | 'proposal'      // تم إرسال عرض سعر
+  | 'negotiation'   // قيد التفاوض
+  | 'won'           // تم الفوز بالصفقة
+  | 'lost';         // خسارة الصفقة
+
+export type RejectionCategory =
+  | 'price'
+  | 'competitor'
+  | 'timing'
+  | 'quality'
+  | 'budget'
+  | 'no_need'
+  | 'other';
+
+export type PipelineStage =
+  | 'new'                   // عميل جديد
+  | 'contacted'             // تم التواصل معه
+  | 'gathering_info'        // قيد جمع المعلومات
+  | 'awaiting_info'         // في انتظار معلومات إضافية
+  | 'proposal_sent'         // تم إرسال عرض سعر
+  | 'negotiation'           // قيد التفاوض
+  | 'deal_agreed'           // تم الاتفاق - بانتظار الدفع
+  | 'active_client'         // عميل نشط
+  | 'completed'             // مكتمل
+  | 'cancelled';            // ملغي/مرفوض
+
+// صفقة العميل
+export interface ClientDeal {
   id: string;
-  whatsapp_message_id?: string;
-  client_id?: string;
-  to_phone?: string;
-  from_phone?: string;
-  direction: 'outgoing' | 'incoming';
-  template_name?: string;
-  message_body: string;
-  status: 'pending' | 'sent' | 'delivered' | 'read' | 'failed' | 'received';
-  sent_at?: string;
-  received_at?: string;
-  sent_by?: string;
-  sent_by_name?: string;
-  error_message?: string;
-  message_type: 'text' | 'template' | 'media' | 'image' | 'document' | 'audio' | 'video';
-  media_url?: string;
-  timestamp?: string;
-  metadata?: any;
-  delivered_at?: string;
-  read_at?: string;
+  client_id: string;
+  deal_name: string;
+  expected_value: number;
+  currency: string;
+  deal_stage?: DealStage;
+  pipeline_stage: PipelineStage;
+  probability?: number; // 0-100
+  expected_close_date?: string;
+  actual_close_date?: string;
+  description?: string;
+  rejection_reason?: string;
+  notes?: string;
+  created_by?: string;
+  assigned_to?: string;
+  created_at: string;
+  updated_at: string;
+  // Relations
+  client?: Client;
+  assigned_user?: User;
+}
+
+// حالة الفاتورة
+export type InvoiceStatus = 'pending' | 'partial' | 'paid' | 'overdue' | 'cancelled';
+
+// الفاتورة
+export interface ClientInvoice {
+  id: string;
+  client_id: string;
+  deal_id?: string;
+  invoice_number: string;
+  invoice_date: string;
+  due_date: string;
+  total_amount: number;
+  paid_amount: number;
+  remaining_amount: number;
+  status: InvoiceStatus;
+  approval_status?: 'pending_approval' | 'approved' | 'rejected';
+  approved_by?: string;
+  approved_at?: string;
+  rejected_by?: string;
+  rejected_at?: string;
+  rejection_reason?: string;
+  payment_screenshot_url?: string;
+  payment_screenshot_uploaded_at?: string;
+  payment_screenshot_uploaded_by?: string;
+  payment_terms?: string;
+  notes?: string;
+  currency: string;
+  created_at: string;
+  updated_at: string;
+  created_by?: string;
+  // Relations
+  client?: Client;
+  deal?: ClientDeal;
+  items?: InvoiceItem[];
+  payments?: InvoicePayment[];
+  attachments?: InvoiceAttachment[];
+}
+
+// تصنيف الخدمات
+export type ServiceCategory =
+  | 'ads'              // الإعلانات الممولة
+  | 'content'          // كتابة المحتوى
+  | 'design'           // التصميم
+  | 'social_media'     // إدارة الصفحات
+  | 'strategy'         // الاستراتيجية والبحث
+  | 'video'            // إنتاج الفيديو
+  | 'seo'              // تحسين محركات البحث
+  | 'email_marketing'  // التسويق بالبريد
+  | 'consulting'       // الاستشارات
+  | 'other';           // أخرى
+
+// بند الفاتورة
+export interface InvoiceItem {
+  id: string;
+  invoice_id: string;
+  service_id?: string;
+  description: string;
+  category: ServiceCategory;
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+  budget_allocation?: number; // نسبة من الميزانية
+  notes?: string;
   created_at: string;
 }
 
-export interface WhatsAppTemplate {
+// طريقة الدفع
+export type PaymentMethod =
+  | 'cash'
+  | 'bank_transfer'
+  | 'check'
+  | 'credit_card'
+  | 'paypal'
+  | 'other';
+
+// الدفعة
+export interface InvoicePayment {
   id: string;
-  name: string;
-  body: string;
-  category: 'marketing' | 'utility' | 'authentication' | 'followup';
-  variables?: string[];
-  language: 'ar' | 'en';
+  invoice_id: string;
+  payment_date: string;
+  amount: number;
+  payment_method: PaymentMethod;
+  transaction_reference?: string;
+  notes?: string;
+  received_by?: string;
   created_at: string;
-  created_by: string;
-  is_active: boolean;
-  usage_count: number;
+  created_by?: string;
+  // Relations
+  receiver?: User;
+  attachments?: InvoiceAttachment[];
 }
+
+// نوع المرفق
+export type AttachmentType =
+  | 'invoice_copy'      // نسخة من الفاتورة
+  | 'payment_receipt'   // إيصال دفع
+  | 'screenshot'        // لقطة شاشة
+  | 'contract'          // عقد
+  | 'proposal'          // عرض سعر
+  | 'other';            // أخرى
+
+// مرفق الفاتورة
+export interface InvoiceAttachment {
+  id: string;
+  invoice_id: string;
+  payment_id?: string;
+  file_name: string;
+  file_url: string;
+  file_type: string;
+  file_size?: number;
+  attachment_type: AttachmentType;
+  uploaded_by?: string;
+  uploaded_at: string;
+  notes?: string;
+  // Relations
+  uploader?: User;
+}
+
+// حالة الخدمة
+export type ServiceStatus = 'pending' | 'active' | 'paused' | 'completed' | 'cancelled';
+
+// خدمة العميل
+export interface ClientService {
+  id: string;
+  client_id: string;
+  service_name: string;
+  service_category: string;
+  description?: string;
+  price: number;
+  duration?: string;
+  status: ServiceStatus;
+  start_date?: string;
+  end_date?: string;
+  assigned_to?: string;
+  department?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+  created_by?: string;
+  // Relations
+  client?: Client;
+  assigned_user?: User;
+}
+
+// نوع التذكير
+export type ReminderType = 'automatic' | 'manual';
+export type ReminderStatus = 'pending' | 'sent' | 'dismissed';
+
+// تذكير الدفع
+export interface PaymentReminder {
+  id: string;
+  invoice_id: string;
+  reminder_date: string;
+  reminder_type: ReminderType;
+  days_before_due?: number;
+  status: ReminderStatus;
+  sent_at?: string;
+  sent_by?: string;
+  notes?: string;
+  created_at: string;
+  // Relations
+  invoice?: ClientInvoice;
+}
+
+// إحصائيات مالية
+export interface FinancialStats {
+  total_deals: number;
+  total_deal_value: number;
+  won_deals: number;
+  won_deal_value: number;
+  pending_deals: number;
+  pending_deal_value: number;
+  total_invoices: number;
+  total_invoice_value: number;
+  paid_amount: number;
+  pending_amount: number;
+  overdue_amount: number;
+  overdue_count: number;
+}
+
+// معلومات تفصيلية للفاتورة
+export interface InvoiceDetails extends ClientInvoice {
+  client_name: string;
+  client_phone: string;
+  items: InvoiceItem[];
+  payments: InvoicePayment[];
+  attachments: InvoiceAttachment[];
+  payment_history: {
+    date: string;
+    amount: number;
+    method: string;
+    received_by_name?: string;
+  }[];
+}
+
+// قائمة الخدمات المتاحة للاختيار
+export const AVAILABLE_SERVICES = [
+  // 1️⃣ البحث والاستراتيجية
+  { id: 'market_research', name: 'بحث سوقي كامل', category: 'strategy' },
+  { id: 'competitor_analysis', name: 'تحليل المنافسين', category: 'strategy' },
+  { id: 'audience_analysis', name: 'تحليل الجمهور المستهدف', category: 'strategy' },
+  { id: 'positioning', name: 'تحديد الـ Positioning & USP', category: 'strategy' },
+  { id: 'marketing_strategy', name: 'إعداد استراتيجية تسويقية كاملة', category: 'strategy' },
+  { id: 'content_plan', name: 'إعداد خطة محتوى شهرية', category: 'strategy' },
+
+  // 2️⃣ البراندينج والمحتوى
+  { id: 'brand_voice', name: 'كتابة هوية كلامية للبراند', category: 'content' },
+  { id: 'copywriting', name: 'كتابة محتوى (بوستات + إعلانات)', category: 'content' },
+  { id: 'video_scripts', name: 'سكريبتات فيديو / Reels / UGC', category: 'content' },
+  { id: 'landing_pages', name: 'نصوص صفحات الهبوط', category: 'content' },
+
+  // 3️⃣ إدارة السوشيال ميديا
+  { id: 'social_management', name: 'إدارة حسابات السوشيال ميديا', category: 'social_media' },
+  { id: 'content_calendar', name: 'تصميم حملات سوشيال ميديا', category: 'social_media' },
+  { id: 'community_management', name: 'إدارة التعليقات والرسائل', category: 'social_media' },
+
+  // 4️⃣ الإعلانات الممولة
+  { id: 'meta_ads', name: 'إدارة الإعلانات الممولة (Facebook / Instagram)', category: 'ads' },
+  { id: 'google_ads', name: 'إدارة إعلانات جوجل (Search / YouTube)', category: 'ads' },
+  { id: 'tiktok_ads', name: 'إعلانات تيك توك / سناب / لينكدإن', category: 'ads' },
+
+  // 5️⃣ Funnels والأتمتة
+  { id: 'funnel_design', name: 'إعداد Funnel تسويقي وصفحة هبوط', category: 'strategy' },
+  { id: 'whatsapp_marketing', name: 'حملات وتسويق عبر الواتساب', category: 'social_media' },
+  { id: 'crm_setup', name: 'إعداد وإدارة CRM ومتابعة العملاء', category: 'strategy' },
+
+  // 6️⃣ المحتوى المرئي
+  { id: 'video_production', name: 'إنتاج محتوى فيديو/Reels (تخطيط + سكريبت)', category: 'video' },
+  { id: 'ugc_marketing', name: 'UGC Marketing (التسويق بمحتوى العملاء)', category: 'video' },
+
+  // 7️⃣ الاستشارات
+  { id: 'consulting', name: 'استشارات تسويقية شهرية للبيزنس', category: 'consulting' },
+] as const;
+
 
 // ========================================
 // CHAT TYPES
@@ -925,3 +1365,52 @@ export const getRolePermissions = (role: UserRole): RolePermissions => {
       };
   }
 };
+
+// ========================================
+// DAILY REPORTS TYPES
+// ========================================
+
+export type DailyReportStatus = 'submitted' | 'auto_missing' | 'late_submission';
+
+export type DayName = 'saturday' | 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday';
+
+export interface DailyReport {
+  id: string;
+  user_id: string;
+  report_date: string;
+  report_content: string;
+  status: DailyReportStatus;
+  submitted_at: string;
+  submission_day?: DayName;
+  is_late: boolean;
+  notes?: string;
+  reviewed_by?: string;
+  reviewed_at?: string;
+  review_notes?: string;
+  created_at: string;
+  updated_at: string;
+  // Relations
+  user?: User;
+  reviewer?: User;
+}
+
+export interface DailyReportStats {
+  user_id: string;
+  user_name: string;
+  user_role: string;
+  employee_id?: string;
+  total_reports: number;
+  submitted_reports: number;
+  missing_reports: number;
+  late_submissions: number;
+  submission_rate: number;
+  last_report_date?: string;
+  this_month_submitted: number;
+  this_month_missing: number;
+}
+
+export interface DailyReportFormData {
+  report_date: string;
+  report_content: string;
+  notes?: string;
+}

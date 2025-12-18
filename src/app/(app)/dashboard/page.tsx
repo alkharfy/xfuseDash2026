@@ -198,29 +198,29 @@ export default async function DashboardPage() {
   const statsCards = getStatsCards();
 
   return (
-    <div className="space-y-6 p-4 md:p-8">
+    <div className="space-y-3 sm:space-y-4 md:space-y-5 lg:space-y-6 p-2 sm:p-3 md:p-4 lg:p-6 xl:p-8">
       <DashboardHero />
       <StatsGrid stats={statsCards} />
       <ActivityMarquee />
       {/* Rest of the dashboard content */}
-      <div className="grid gap-4">
+      <div className="grid gap-3 sm:gap-4">
           <DashboardCharts />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-7">
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-7">
           {/* Activity Overview */}
           <Card className="col-span-1 md:col-span-4">
             <CardHeader>
-              <CardTitle>نشاط هذا الأسبوع</CardTitle>
+              <CardTitle className="text-base sm:text-lg">نشاط هذا الأسبوع</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 {/* Progress Bars for Weekly Stats */}
-                <div className="space-y-3">
+                <div className="space-y-2.5 sm:space-y-3">
                   <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium">العملاء الجدد</span>
-                      <span className="text-sm text-muted-foreground">15</span>
+                    <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+                      <span className="text-xs sm:text-sm font-medium">العملاء الجدد</span>
+                      <span className="text-xs sm:text-sm text-muted-foreground">15</span>
                     </div>
                     <div className="w-full bg-secondary rounded-full h-2">
                       <div className="bg-blue-600 h-2 rounded-full" style={{width: '75%'}}></div>
@@ -228,9 +228,9 @@ export default async function DashboardPage() {
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium">المهام المكتملة</span>
-                      <span className="text-sm text-muted-foreground">28</span>
+                    <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+                      <span className="text-xs sm:text-sm font-medium">المهام المكتملة</span>
+                      <span className="text-xs sm:text-sm text-muted-foreground">28</span>
                     </div>
                     <div className="w-full bg-secondary rounded-full h-2">
                       <div className="bg-green-600 h-2 rounded-full" style={{width: '90%'}}></div>
@@ -238,9 +238,9 @@ export default async function DashboardPage() {
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium">المواعيد</span>
-                      <span className="text-sm text-muted-foreground">12</span>
+                    <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+                      <span className="text-xs sm:text-sm font-medium">المواعيد</span>
+                      <span className="text-xs sm:text-sm text-muted-foreground">12</span>
                     </div>
                     <div className="w-full bg-secondary rounded-full h-2">
                       <div className="bg-purple-600 h-2 rounded-full" style={{width: '60%'}}></div>
@@ -248,9 +248,9 @@ export default async function DashboardPage() {
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium">المتابعات</span>
-                      <span className="text-sm text-muted-foreground">42</span>
+                    <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+                      <span className="text-xs sm:text-sm font-medium">المتابعات</span>
+                      <span className="text-xs sm:text-sm text-muted-foreground">42</span>
                     </div>
                     <div className="w-full bg-secondary rounded-full h-2">
                       <div className="bg-orange-600 h-2 rounded-full" style={{width: '85%'}}></div>
@@ -259,23 +259,23 @@ export default async function DashboardPage() {
                 </div>
 
                 {/* Quick Actions */}
-                <div className="pt-4 border-t">
-                  <h4 className="text-sm font-semibold mb-3">إجراءات سريعة</h4>
+                <div className="pt-3 sm:pt-4 border-t">
+                  <h4 className="text-xs sm:text-sm font-semibold mb-2 sm:mb-3">إجراءات سريعة</h4>
                   <div className="grid grid-cols-2 gap-2">
-                    <a href="/clients" className="inline-flex items-center justify-center rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
-                      <Users className="ml-2 h-4 w-4" />
+                    <a href="/clients" className="inline-flex items-center justify-center rounded-lg sm:rounded-md bg-primary px-3 py-2.5 sm:py-2 text-xs sm:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors active:scale-95">
+                      <Users className="ml-1.5 sm:ml-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       العملاء
                     </a>
-                    <a href="/attendance" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
-                      <Clock className="ml-2 h-4 w-4" />
-                      الحضوض
+                    <a href="/attendance" className="inline-flex items-center justify-center rounded-lg sm:rounded-md border border-input bg-background px-3 py-2.5 sm:py-2 text-xs sm:text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors active:scale-95">
+                      <Clock className="ml-1.5 sm:ml-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                      الحضور
                     </a>
-                    <a href="/reports" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
-                      <TrendingUp className="ml-2 h-4 w-4" />
+                    <a href="/reports" className="inline-flex items-center justify-center rounded-lg sm:rounded-md border border-input bg-background px-3 py-2.5 sm:py-2 text-xs sm:text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors active:scale-95">
+                      <TrendingUp className="ml-1.5 sm:ml-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       التقارير
                     </a>
-                    <a href="/notifications" className="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
-                      <Activity className="ml-2 h-4 w-4" />
+                    <a href="/notifications" className="inline-flex items-center justify-center rounded-lg sm:rounded-md border border-input bg-background px-3 py-2.5 sm:py-2 text-xs sm:text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors active:scale-95">
+                      <Activity className="ml-1.5 sm:ml-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       الإشعارات
                     </a>
                   </div>
@@ -287,37 +287,37 @@ export default async function DashboardPage() {
           {/* Recent Clients */}
           <Card className="col-span-1 md:col-span-3">
             <CardHeader>
-              <CardTitle>
+              <CardTitle className="text-base sm:text-lg">
                 {user.role === 'admin' || user.role === 'moderator' || user.role === 'team_leader'
                   ? 'العملاء الجدد'
                   : 'عملائي الأخيرة'}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 {recentClients.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     <Users className="h-8 w-8 mx-auto mb-2 opacity-20" />
-                    <p className="text-sm">لا توجد عملاء بعد</p>
+                    <p className="text-xs sm:text-sm">لا توجد عملاء بعد</p>
                   </div>
                 ) : (
                   recentClients.map((client: any) => (
                     <div
                       key={client.id}
-                      className="flex items-center justify-between p-3 rounded-lg border hover:bg-accent/50 transition-colors"
+                      className="flex items-center justify-between p-2.5 sm:p-3 rounded-lg border hover:bg-accent/50 transition-colors active:scale-[0.98]"
                     >
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium">{client.name}</p>
-                        <p className="text-xs text-muted-foreground">{client.phone}</p>
+                      <div className="space-y-0.5 sm:space-y-1 min-w-0 flex-1">
+                        <p className="text-xs sm:text-sm font-medium truncate">{client.name}</p>
+                        <p className="text-[10px] sm:text-xs text-muted-foreground truncate">{client.phone}</p>
                       </div>
-                      <div className="text-left">
+                      <div className="text-left ml-2 shrink-0">
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
+                          className={`inline-flex items-center rounded-full px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-xs font-medium ${
                             client.transfer_status === 'approved'
-                              ? 'bg-emerald-100 text-emerald-700'
+                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                               : client.transfer_status === 'active'
-                              ? 'bg-sky-100 text-sky-700'
-                              : 'bg-gray-100 text-gray-700'
+                              ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400'
+                              : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
                           }`}
                         >
                           {client.transfer_status === 'approved' && 'معتمد'}

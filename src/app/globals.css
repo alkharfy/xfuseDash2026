@@ -5,33 +5,33 @@
 @layer base {
   :root {
     /* Light mode */
-    --background: 220 20% 98%;
-    --foreground: 222 35% 12%;
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 35% 12%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 35% 12%;
+    --popover-foreground: 222 47% 11%;
 
     /* XFUSE-ish primary (بنفسجي/أزرق) */
     --primary: 258 85% 60%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 40% 96%;
-    --secondary-foreground: 222 40% 20%;
+    --secondary: 220 13% 95%;
+    --secondary-foreground: 222 47% 11%;
 
-    --muted: 220 15% 95%;
-    --muted-foreground: 220 10% 45%;
+    --muted: 220 13% 95%;
+    --muted-foreground: 220 9% 46%;
 
     --accent: 285 75% 65%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 72% 55%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 14% 90%;
-    --input: 220 14% 90%;
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
     --ring: 258 85% 60%;
 
     --chart-1: 222 84% 56%;
@@ -40,15 +40,15 @@
     --chart-4: 280 83% 60%;
     --chart-5: 340 82% 52%;
 
-    /* Sidebar */
-    --sidebar-background: 222 48% 10%;
-    --sidebar-foreground: 210 40% 96%;
-    --sidebar-primary: 258 85% 63%;
+    /* Sidebar - Light version */
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 258 85% 60%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222 45% 18%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 222 45% 24%;
-    --sidebar-ring: 258 90% 70%;
+    --sidebar-accent: 220 13% 95%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 258 85% 60%;
   }
 
   .dark {
@@ -96,14 +96,146 @@
     --sidebar-border: 222 45% 26%;
     --sidebar-ring: 258 90% 70%;
   }
+
+  .comfort {
+    /* Comfort mode - Nord-inspired with soft, low-saturation colors */
+    --background: 218 27% 94%;
+    --foreground: 220 16% 22%;
+
+    --card: 218 27% 96%;
+    --card-foreground: 220 16% 22%;
+
+    --popover: 218 27% 96%;
+    --popover-foreground: 220 16% 22%;
+
+    --primary: 213 32% 52%;
+    --primary-foreground: 218 27% 94%;
+
+    --secondary: 220 17% 32%;
+    --secondary-foreground: 219 28% 88%;
+
+    --muted: 220 16% 88%;
+    --muted-foreground: 220 16% 36%;
+
+    --accent: 193 43% 67%;
+    --accent-foreground: 220 16% 22%;
+
+    --destructive: 354 42% 56%;
+    --destructive-foreground: 218 27% 94%;
+
+    --border: 220 13% 85%;
+    --input: 220 13% 85%;
+    --ring: 210 34% 63%;
+
+    --chart-1: 213 32% 52%;
+    --chart-2: 179 25% 65%;
+    --chart-3: 40 71% 73%;
+    --chart-4: 92 28% 65%;
+    --chart-5: 354 42% 56%;
+
+    --sidebar-background: 219 28% 90%;
+    --sidebar-foreground: 220 16% 22%;
+    --sidebar-primary: 213 32% 52%;
+    --sidebar-primary-foreground: 218 27% 94%;
+    --sidebar-accent: 220 16% 88%;
+    --sidebar-accent-foreground: 220 16% 22%;
+    --sidebar-border: 220 13% 85%;
+    --sidebar-ring: 210 34% 63%;
+  }
 }
 
 @layer base {
   * {
     @apply border-border;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-overflow-scrolling: touch;
   }
+  
   body {
     @apply bg-background text-foreground;
     font-family: 'Cairo', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+  }
+  
+  html {
+    height: -webkit-fill-available;
+  }
+  
+  /* Mobile touch optimization */
+  button, a, [role="button"], [role="tab"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  
+  /* Improve mobile button sizes */
+  @media screen and (max-width: 768px) {
+    button:not(.no-mobile-enlarge), 
+    [role="button"]:not(.no-mobile-enlarge) {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
+  
+  /* Prevent zoom on input focus on iOS */
+  @media screen and (max-width: 768px) {
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="password"],
+    input[type="search"],
+    input[type="url"],
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+  
+  /* Better mobile text selection */
+  ::selection {
+    @apply bg-primary/20;
+  }
+  
+  /* Smooth scrolling for all browsers */
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  /* Fix for iOS */
+  html, body {
+    -webkit-text-size-adjust: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  /* Prevent pull-to-refresh on mobile */
+  body {
+    overscroll-behavior-y: contain;
+  }
+  
+  /* Better mobile scrollbar */
+  @media screen and (max-width: 768px) {
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: hsl(var(--muted-foreground) / 0.3);
+      border-radius: 2px;
+    }
+  }
+  
+  /* Safe area insets for notched devices */
+  @supports (padding: env(safe-area-inset-left)) {
+    body {
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
   }
 }

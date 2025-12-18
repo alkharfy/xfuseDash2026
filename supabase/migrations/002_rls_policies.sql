@@ -13,8 +13,6 @@ ALTER TABLE clients ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE courses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE accounts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE whatsapp_messages ENABLE ROW LEVEL SECURITY;
-ALTER TABLE whatsapp_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE global_chat_messages ENABLE ROW LEVEL SECURITY;
@@ -260,64 +258,6 @@ CREATE POLICY "accounts_update_admin"
 -- DELETE: Only admins
 CREATE POLICY "accounts_delete_admin"
   ON accounts FOR DELETE
-  TO authenticated
-  USING (is_admin());
-
--- ========================================
--- WHATSAPP MESSAGES POLICIES
--- ========================================
-
--- SELECT: All authenticated users
-CREATE POLICY "whatsapp_messages_select_authenticated"
-  ON whatsapp_messages FOR SELECT
-  TO authenticated
-  USING (true);
-
--- INSERT: All authenticated users
-CREATE POLICY "whatsapp_messages_insert_authenticated"
-  ON whatsapp_messages FOR INSERT
-  TO authenticated
-  WITH CHECK (true);
-
--- UPDATE: All authenticated users (for status updates)
-CREATE POLICY "whatsapp_messages_update_authenticated"
-  ON whatsapp_messages FOR UPDATE
-  TO authenticated
-  USING (true)
-  WITH CHECK (true);
-
--- DELETE: Only admins
-CREATE POLICY "whatsapp_messages_delete_admin"
-  ON whatsapp_messages FOR DELETE
-  TO authenticated
-  USING (is_admin());
-
--- ========================================
--- WHATSAPP TEMPLATES POLICIES
--- ========================================
-
--- SELECT: All authenticated users
-CREATE POLICY "whatsapp_templates_select_authenticated"
-  ON whatsapp_templates FOR SELECT
-  TO authenticated
-  USING (true);
-
--- INSERT: Only admins
-CREATE POLICY "whatsapp_templates_insert_admin"
-  ON whatsapp_templates FOR INSERT
-  TO authenticated
-  WITH CHECK (is_admin());
-
--- UPDATE: Only admins
-CREATE POLICY "whatsapp_templates_update_admin"
-  ON whatsapp_templates FOR UPDATE
-  TO authenticated
-  USING (is_admin())
-  WITH CHECK (is_admin());
-
--- DELETE: Only admins
-CREATE POLICY "whatsapp_templates_delete_admin"
-  ON whatsapp_templates FOR DELETE
   TO authenticated
   USING (is_admin());
 
